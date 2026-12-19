@@ -2191,24 +2191,36 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
         vertical: 4,
         horizontal: 8,
       ),
-      leading: Container(
-        width: 38,
-        height: 38,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isWatched
-              ? _kNetflixRed.withAlpha(50)
-              : const Color(0xFF262626),
+      leading: Material(
+        color: Colors.transparent,
+        child: InkWell(
           borderRadius: BorderRadius.circular(6),
-          border: isWatched
-              ? Border.all(color: _kNetflixRed, width: 1.2)
-              : null,
-        ),
-        child: Text(
-          episode.number.toString(),
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
+          onTap: () {
+            final season = state.currentSeason;
+            final movie = state.movie;
+            if (season == null || movie == null) return;
+            _watchedService.toggleEpisodeWatched(movie, season, episode);
+          },
+          child: Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isWatched
+                  ? _kNetflixRed.withAlpha(50)
+                  : const Color(0xFF262626),
+              borderRadius: BorderRadius.circular(6),
+              border: isWatched
+                  ? Border.all(color: _kNetflixRed, width: 1.2)
+                  : null,
+            ),
+            child: Text(
+              episode.number.toString(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
         ),
       ),

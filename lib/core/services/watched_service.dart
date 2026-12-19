@@ -1162,6 +1162,70 @@ class WatchedService {
       debugPrint('Error in watchEpisode: $e');
     }
   }
+
+  /// Toggles a single episode between unwatched and fully watched without prompting.
+  void toggleEpisodeWatched(
+    MovieDetailsModel movie,
+    SeasonModel season,
+    EpisodeModel episode,
+  ) {
+    try {
+      final cleanMovie = _sanitizeMovie(movie);
+      if (cleanMovie.services.isEmpty) return;
+
+      final existingKey = getKeyByMovie(cleanMovie);
+      final existing = existingKey != null ? box.get(existingKey) : null;
+      final existingEp = existing?.episodes?.firstWhereOrNull(
+        (e) =>
+            e.watchedEpisode.episode.url == episode.url ||
+            (e.season.number == season.number &&
+                e.watchedEpisode.episode.number == episode.number),
+      );
+      final isCurrentlyWatched =
+          existingEp != null && existingEp.watchedEpisode.watchedTime > 0;
+
+      if (isCurrentlyWatched && existing != null && existingKey != null) {
+        final remaining = List<WatchedSeasonEpisode>.from(
+          existing.episodes ?? const <WatchedSeasonEpisode>[],
+        )..removeWhere((e) =>
+            e.watchedEpisode.episode.url == episode.url ||
+            (e.season.number == season.number &&
+                e.watchedEpisode.episode.number == episode.number));
+
+        if (remaining.isEmpty) {
+          _removeFromCache(existing.movie);
+          box.delete(existingKey);
+        } else {
+          final latest = remaining.reduce((a, b) {
+            final ta = a.watchedEpisode.watchedAt ?? existing.watchedAt;
+            final tb = b.watchedEpisode.watchedAt ?? existing.watchedAt;
+            return ta.isAfter(tb) ? a : b;
+          });
+          final updated = WatchedMovieModel(
+            movie: existing.movie,
+            watchedTime: latest.watchedEpisode.watchedTime,
+            watchedAt: latest.watchedEpisode.watchedAt ?? existing.watchedAt,
+            episodes: remaining,
+          );
+          box.put(existingKey, updated);
+          _addToCache(updated);
+        }
+        _notifyListeners();
+        return;
+      }
+
+      final fullDuration = _getEpisodeDenom(cleanMovie, episode.url);
+      watchEpisode(
+        movie,
+        season,
+        episode,
+        fullDuration,
+        notify: true,
+      );
+    } catch (e) {
+      debugPrint('Error in toggleEpisodeWatched: $e');
+    }
+  }
 }
 
 class _HistoryEntryRef {
