@@ -826,18 +826,30 @@ class _PlayerViewState extends State<PlayerView>
                           fit: BoxFit.cover,
                           wakelock: true,
                         )
-                      : SafeArea(
-                          child: Center(
-                            child: AspectRatio(
-                              aspectRatio: 16 / 9,
+                      : Builder(
+                          builder: (context) {
+                            final mqPadding = MediaQuery.paddingOf(context);
+                            final maxSideInset =
+                                mqPadding.left > mqPadding.right
+                                    ? mqPadding.left
+                                    : mqPadding.right;
+                            final sidePad =
+                                maxSideInset > 18.0 ? maxSideInset : 18.0;
+                            return Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                sidePad,
+                                mqPadding.top,
+                                sidePad,
+                                mqPadding.bottom,
+                              ),
                               child: Video(
                                 controller: bloc.controller,
                                 controls: NoVideoControls,
                                 fit: BoxFit.contain,
                                 wakelock: true,
                               ),
-                            ),
-                          ),
+                            );
+                          },
                         ),
                 ),
               RepaintBoundary(
