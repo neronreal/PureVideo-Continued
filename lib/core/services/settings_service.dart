@@ -252,6 +252,15 @@ class SettingsService {
 
   void toggleMyList(MovieModel movie) => _toggleMovieInList(_myListKey, movie);
 
+  void removeFromMyList(MovieModel movie) {
+    final current = _getMovieList(_myListKey);
+    final before = current.length;
+    current.removeWhere((m) => _sameMovie(m, movie));
+    if (current.length != before) {
+      box.put(_myListKey, jsonEncode(current.map(_encodeMovieMap).toList()));
+    }
+  }
+
   List<MovieModel> getFavorites() => _getMovieList(_favoritesKey);
 
   bool isFavorite(MovieModel movie) => _isInMovieList(_favoritesKey, movie);
@@ -346,6 +355,9 @@ class SettingsService {
       );
       for (final k in _movieStatusKeys(movie)) {
         cleared.remove(k);
+      }
+      if (status == WatchStatus.completed) {
+        removeFromMyList(movie);
       }
     } else {
       for (final k in _movieStatusKeys(movie)) {

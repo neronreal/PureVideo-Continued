@@ -88,6 +88,11 @@ final GoRouter router = GoRouter(
       name: 'profile_category',
       pageBuilder: (context, state) {
         final rawType = state.pathParameters['type'];
+        if (rawType == 'favorites' || rawType == 'planned') {
+          return NoTransitionPage(
+            child: ProfileCategoryScreen(listType: rawType),
+          );
+        }
         final mediaType = switch (rawType) {
           'series' => WatchedMediaType.series,
           'anime' => WatchedMediaType.anime,

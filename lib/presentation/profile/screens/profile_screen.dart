@@ -493,25 +493,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(hPad, 22, hPad, 10),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.favorite,
-                              color: kPureVideoRed,
-                              size: 19,
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Ulubione',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
+                        child: TvFocusable(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => _openCategory('favorites'),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.favorite,
+                                color: kPureVideoRed,
+                                size: 19,
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            _CountBadge(count: favorites.length),
-                          ],
+                              const SizedBox(width: 8),
+                              const Text(
+                                'Ulubione',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _CountBadge(count: favorites.length),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -526,19 +531,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(hPad, 22, hPad, 10),
-                        child: Row(
-                          children: [
-                            const Text(
-                              'Planowane',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
+                        child: TvFocusable(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => _openCategory('planned'),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'Planowane',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            _CountBadge(count: plannedList.length),
-                          ],
+                              const SizedBox(width: 8),
+                              _CountBadge(count: plannedList.length),
+                            ],
+                          ),
                         ),
                       ),
                     ),

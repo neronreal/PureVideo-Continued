@@ -7,8 +7,8 @@ import 'package:purevideo/data/repositories/search_repository.dart';
 class DocchiSearchRepository implements SearchRepository {
   final Dio _dio = Dio(BaseOptions(
     baseUrl: 'https://api.docchi.pl/v1',
-    connectTimeout: const Duration(seconds: 12),
-    receiveTimeout: const Duration(seconds: 15),
+    connectTimeout: const Duration(seconds: 8),
+    receiveTimeout: const Duration(seconds: 8),
     headers: const {
       'User-Agent':
           'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',

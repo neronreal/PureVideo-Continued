@@ -1120,11 +1120,39 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
               _settingsService.getExplicitWatchStatus(movieModel);
           final statusCleared =
               _settingsService.isWatchStatusCleared(movieModel);
-          final effectiveStatus = explicitStatus ??
-              (!statusCleared &&
-                      _watchedService.hasAutoWatchingStatus(watched)
-                  ? WatchStatus.watching
-                  : null);
+          final hasMultiSeasons =
+              movie.isSeries &&
+              state.seasons.length > 1 &&
+              state.currentSeason != null;
+          final currentSeasonCompleted = hasMultiSeasons &&
+              _watchedService.isSeasonCompleted(
+                movie,
+                watched,
+                state.currentSeason!,
+              );
+          final WatchStatus? effectiveStatus;
+          if (hasMultiSeasons) {
+            if (currentSeasonCompleted) {
+              effectiveStatus = WatchStatus.completed;
+            } else if (explicitStatus == WatchStatus.completed) {
+              effectiveStatus =
+                  (!statusCleared && _watchedService.hasAutoWatchingStatus(watched))
+                      ? WatchStatus.watching
+                      : null;
+            } else {
+              effectiveStatus = explicitStatus ??
+                  (!statusCleared &&
+                          _watchedService.hasAutoWatchingStatus(watched)
+                      ? WatchStatus.watching
+                      : null);
+            }
+          } else {
+            effectiveStatus = explicitStatus ??
+                (!statusCleared &&
+                        _watchedService.hasAutoWatchingStatus(watched)
+                    ? WatchStatus.watching
+                    : null);
+          }
           return CustomScrollView(
             slivers: [
               if (isWide)
@@ -2191,35 +2219,32 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
         vertical: 4,
         horizontal: 8,
       ),
-      leading: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: () {
-            final season = state.currentSeason;
-            final movie = state.movie;
-            if (season == null || movie == null) return;
-            _watchedService.toggleEpisodeWatched(movie, season, episode);
-          },
-          child: Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: isWatched
-                  ? _kNetflixRed.withAlpha(50)
-                  : const Color(0xFF262626),
-              borderRadius: BorderRadius.circular(6),
-              border: isWatched
-                  ? Border.all(color: _kNetflixRed, width: 1.2)
-                  : null,
-            ),
-            child: Text(
-              episode.number.toString(),
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
+      leading: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          final season = state.currentSeason;
+          final movie = state.movie;
+          if (season == null || movie == null) return;
+          _watchedService.toggleEpisodeWatched(movie, season, episode);
+        },
+        child: Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isWatched
+                ? _kNetflixRed.withAlpha(50)
+                : const Color(0xFF262626),
+            borderRadius: BorderRadius.circular(6),
+            border: isWatched
+                ? Border.all(color: _kNetflixRed, width: 1.2)
+                : null,
+          ),
+          child: Text(
+            episode.number.toString(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
             ),
           ),
         ),

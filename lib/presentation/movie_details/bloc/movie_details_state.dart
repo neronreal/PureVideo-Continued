@@ -33,6 +33,7 @@ class MovieDetailsState extends Equatable {
   MovieDetailsState copyWith({
     MovieDetailsModel? movie,
     WatchedMovieModel? watched,
+    bool clearWatched = false,
     String? errorMessage,
     int? selectedSeasonIndex,
     List<String>? directUrls,
@@ -41,7 +42,7 @@ class MovieDetailsState extends Equatable {
   }) {
     return MovieDetailsState(
       movie: movie ?? this.movie,
-      watched: watched ?? this.watched,
+      watched: clearWatched ? null : (watched ?? this.watched),
       errorMessage: errorMessage,
       selectedSeasonIndex: selectedSeasonIndex ?? this.selectedSeasonIndex,
       directUrls: directUrls ?? this.directUrls,

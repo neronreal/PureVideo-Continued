@@ -48,7 +48,6 @@ class WatchedService {
   static const int maxHistoryEntries = 500;
   static const int minProgressSaveSeconds = 60;
   static const int minSessionPlaySeconds = 25;
-  static const int minCleanupTestSeconds = 30;
 
   late final Box<WatchedMovieModel> box;
   Box<int>? _durationBox;
@@ -135,12 +134,6 @@ class WatchedService {
           continue;
         }
 
-        final explicitStatus = settings?.getExplicitWatchStatus(
-          _detailsToMovieModel(w.movie),
-        );
-        final keepShort = explicitStatus == WatchStatus.completed ||
-            explicitStatus == WatchStatus.watching;
-
         var current = (validServices.length != w.movie.services.length ||
                 w.movie.filmwebInfo != null ||
                 w.movie.directUrls != null)
@@ -148,18 +141,19 @@ class WatchedService {
             : w;
         var changed = !identical(current, w);
 
-        if (!keepShort) {
-          final eps = current.episodes;
-          if (eps != null && eps.isNotEmpty) {
-            final hasRealEp = eps.any(
-              (se) => se.watchedEpisode.watchedTime >= minCleanupTestSeconds,
-            );
-            if (!hasRealEp) {
-              keysToDelete.add(entry.key);
-              continue;
-            }
-          } else if (current.watchedTime > 0 &&
-              current.watchedTime < minCleanupTestSeconds) {
+        if (settings != null) {
+          final asMovie = _detailsToMovieModel(current.movie);
+          final explicitStatus = settings.getExplicitWatchStatus(asMovie);
+          final statusCleared = settings.isWatchStatusCleared(asMovie);
+          final isPlanned = settings.isInMyList(asMovie);
+          final isOnProfile = hasAtLeastOneCompleted(current);
+          final isAutoWatching =
+              !statusCleared && hasAutoWatchingStatus(current);
+
+          if (explicitStatus == null &&
+              !isPlanned &&
+              !isOnProfile &&
+              !isAutoWatching) {
             keysToDelete.add(entry.key);
             continue;
           }
@@ -442,6 +436,25 @@ class WatchedService {
     return _isCompletedSeconds(se.watchedEpisode.watchedTime, denom);
   }
 
+  bool isSeasonCompleted(
+    MovieDetailsModel movie,
+    WatchedMovieModel? watched,
+    SeasonModel season,
+  ) {
+    if (watched == null || season.episodes.isEmpty) return false;
+    final eps = watched.episodes;
+    if (eps == null || eps.isEmpty) return false;
+    return season.episodes.every((ep) {
+      final match = eps.firstWhereOrNull(
+        (se) =>
+            se.watchedEpisode.episode.url == ep.url ||
+            (se.season.number == season.number &&
+                se.watchedEpisode.episode.number == ep.number),
+      );
+      return match != null && isEpisodeCompleted(movie, match);
+    });
+  }
+
   bool isMovieCompleted(WatchedMovieModel watched) {
     if (watched.movie.isSeries ||
         (watched.episodes != null && watched.episodes!.isNotEmpty)) {
@@ -676,7 +689,17 @@ class WatchedService {
 
       if (getIt.isRegistered<SettingsService>()) {
         final settings = getIt<SettingsService>();
-        settings.setWatchStatus(_detailsToMovieModel(cleanMovie), WatchStatus.completed);
+        final updatedWatched = getByMovie(cleanMovie);
+        final allSeasonsCompleted = !cleanMovie.isSeries ||
+            cleanMovie.seasons == null ||
+            cleanMovie.seasons!.length <= 1 ||
+            seasonNumber == null ||
+            cleanMovie.seasons!
+                .every((s) => isSeasonCompleted(cleanMovie, updatedWatched, s));
+        settings.setWatchStatus(
+          _detailsToMovieModel(cleanMovie),
+          allSeasonsCompleted ? WatchStatus.completed : WatchStatus.watching,
+        );
       }
 
       _enforceHistoryLimit();

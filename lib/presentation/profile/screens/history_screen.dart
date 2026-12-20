@@ -262,41 +262,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 7, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: kPureVideoRed.withAlpha(42),
-                                      borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(
-                                        color: kPureVideoRed.withAlpha(90),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      _mediaLabel(entry.mediaType),
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      _metaLine(entry),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white54,
-                                        fontSize: 11.5,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                              const SizedBox(height: 6),
+                              Text(
+                                '${_mediaLabel(entry.mediaType)} • ${_metaLine(entry)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white54,
+                                  fontSize: 11.5,
+                                ),
                               ),
                             ],
                           ),

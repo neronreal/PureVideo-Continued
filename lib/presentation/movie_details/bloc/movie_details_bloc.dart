@@ -323,7 +323,10 @@ class MovieDetailsBloc extends Bloc<MovieDetailsEvent, MovieDetailsState> {
 
   Future<void> _onUpdateWatchedStatus(
       UpdateWatchedStatus event, Emitter<MovieDetailsState> emit) async {
-    emit(state.copyWith(watched: event.watched));
+    emit(state.copyWith(
+      watched: event.watched,
+      clearWatched: event.watched == null,
+    ));
   }
 
   Future<void> _onAddCustomVideoLink(
