@@ -96,6 +96,29 @@ class WatchStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = watchStatusColor(status);
+    return _StatusPill(label: status.label, color: color);
+  }
+}
+
+class PlannedStatusBadge extends StatelessWidget {
+  const PlannedStatusBadge({super.key});
+
+  static const Color color = Color(0xFFB388FF);
+
+  @override
+  Widget build(BuildContext context) {
+    return const _StatusPill(label: 'Planowane', color: color);
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _StatusPill({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
@@ -104,7 +127,7 @@ class WatchStatusBadge extends StatelessWidget {
         border: Border.all(color: color.withAlpha(150), width: 0.8),
       ),
       child: Text(
-        status.label,
+        label,
         style: TextStyle(
           color: color,
           fontSize: 9.5,

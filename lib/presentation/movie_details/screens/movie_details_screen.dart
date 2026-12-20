@@ -1132,7 +1132,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
               );
           final WatchStatus? effectiveStatus;
           if (hasMultiSeasons) {
-            if (currentSeasonCompleted) {
+            if (currentSeasonCompleted && !statusCleared) {
               effectiveStatus = WatchStatus.completed;
             } else if (explicitStatus == WatchStatus.completed) {
               effectiveStatus =

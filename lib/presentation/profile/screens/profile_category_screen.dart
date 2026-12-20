@@ -193,11 +193,41 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                 );
               }
 
-              final items = _statusFilter == null
-                  ? allInCategory
-                  : allInCategory
-                      .where((e) => e.status == _statusFilter)
-                      .toList();
+              final extraPlanned = plannedInCategory
+                  .where((m) =>
+                      !allInCategory.any((e) => sameProfileMovie(e.movie, m)))
+                  .toList();
+              final allCombinedCount =
+                  allInCategory.length + extraPlanned.length;
+
+              final List<({MovieModel movie, Widget badge})> displayItems;
+              if (_plannedSelected) {
+                displayItems = plannedInCategory
+                    .map((m) => (
+                          movie: m,
+                          badge: const PlannedStatusBadge(),
+                        ))
+                    .toList();
+              } else if (_statusFilter == null) {
+                displayItems = [
+                  ...allInCategory.map((e) => (
+                        movie: e.movie,
+                        badge: WatchStatusBadge(status: e.status),
+                      )),
+                  ...extraPlanned.map((m) => (
+                        movie: m,
+                        badge: const PlannedStatusBadge(),
+                      )),
+                ];
+              } else {
+                displayItems = allInCategory
+                    .where((e) => e.status == _statusFilter)
+                    .map((e) => (
+                          movie: e.movie,
+                          badge: WatchStatusBadge(status: e.status),
+                        ))
+                    .toList();
+              }
 
               final watchingCount = allInCategory
                   .where((e) => e.status == WatchStatus.watching)
@@ -218,7 +248,7 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                     child: Row(
                       children: [
                         _StatusChip(
-                          label: 'Wszystkie (${allInCategory.length})',
+                          label: 'Wszystkie ($allCombinedCount)',
                           selected: !_plannedSelected && _statusFilter == null,
                           onTap: () => setState(() {
                             _plannedSelected = false;
@@ -268,77 +298,12 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                     ),
                   ),
                   Expanded(
-                    child: _plannedSelected
-                        ? (plannedInCategory.isEmpty
-                            ? const Center(
-                                child: Text(
-                                  'Brak tytułów ze statusem „Planowane”',
-                                  style: TextStyle(
-                                      color: Colors.white54, fontSize: 14),
-                                ),
-                              )
-                            : GridView.builder(
-                                padding: EdgeInsets.fromLTRB(hPad, 10, hPad, 24),
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: crossAxisCount,
-                                  childAspectRatio: 0.62,
-                                  crossAxisSpacing: 10,
-                                  mainAxisSpacing: 12,
-                                ),
-                                itemCount: plannedInCategory.length,
-                                itemBuilder: (context, index) {
-                                  final movie = plannedInCategory[index];
-                                  return TvFocusable(
-                                    borderRadius: BorderRadius.circular(8),
-                                    onTap: () => context.pushNamed(
-                                      'movie_details_plain',
-                                      extra: movie,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Expanded(
-                                          child: ClipRRect(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                            child: Stack(
-                                              fit: StackFit.expand,
-                                              children: [
-                                                PosterImage(
-                                                  url: movie.imageUrl,
-                                                  headers: movie.imageHeaders,
-                                                  fallbacks: movie
-                                                      .fallbackPosterCandidates,
-                                                  title: movie.title,
-                                                ),
-                                                Container(
-                                                    color: Colors.black26),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 5),
-                                        Text(
-                                          movie.title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ))
-                        : items.isEmpty
+                    child: displayItems.isEmpty
                         ? Center(
                             child: Text(
-                              'Brak tytułów ze statusem „${_statusFilter?.label ?? ''}”',
+                              _plannedSelected
+                                  ? 'Brak tytułów ze statusem „Planowane”'
+                                  : 'Brak tytułów ze statusem „${_statusFilter?.label ?? ''}”',
                               style: const TextStyle(
                                   color: Colors.white54, fontSize: 14),
                             ),
@@ -352,9 +317,9 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                               crossAxisSpacing: 10,
                               mainAxisSpacing: 12,
                             ),
-                            itemCount: items.length,
+                            itemCount: displayItems.length,
                             itemBuilder: (context, index) {
-                              final item = items[index];
+                              final item = displayItems[index];
                               final movie = item.movie;
 
                               return TvFocusable(
@@ -384,8 +349,7 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                                             Positioned(
                                               top: 6,
                                               left: 6,
-                                              child: WatchStatusBadge(
-                                                  status: item.status),
+                                              child: item.badge,
                                             ),
                                           ],
                                         ),
