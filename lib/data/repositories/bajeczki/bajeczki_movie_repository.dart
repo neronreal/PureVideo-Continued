@@ -411,10 +411,22 @@ class BajeczkiMovieRepository implements MovieRepository {
   }
 
   String _extractPageDescription(dynamic doc) {
-    final firstParagraph = decodeHtmlText(
-      doc.querySelector('#folded-text-content p')?.text ?? '',
-    );
-    if (firstParagraph.isNotEmpty) return firstParagraph;
+    final foldedEl = doc.querySelector('#folded-text-content');
+    if (foldedEl != null) {
+      final rawInner = (foldedEl.innerHtml ?? '').toString();
+      final beforeBlock = rawInner
+          .split(
+            RegExp(r'<(?:p|h[1-6]|div|ul|ol|table)\b', caseSensitive: false),
+          )
+          .first;
+      final leadText = decodeHtmlText(beforeBlock);
+      if (leadText.isNotEmpty) return leadText;
+
+      final firstParagraph = decodeHtmlText(
+        foldedEl.querySelector('p')?.text ?? '',
+      );
+      if (firstParagraph.isNotEmpty) return firstParagraph;
+    }
 
     var metaDesc =
         (doc.querySelector('meta[name="description"]')?.attributes['content'] ??
@@ -429,9 +441,7 @@ class BajeczkiMovieRepository implements MovieRepository {
         .trim();
     if (metaDesc.isNotEmpty) return metaDesc;
 
-    final folded = decodeHtmlText(
-      doc.querySelector('#folded-text-content')?.text ?? '',
-    );
+    final folded = decodeHtmlText(foldedEl?.text ?? '');
     return folded.isNotEmpty ? folded : 'Brak opisu';
   }
 
