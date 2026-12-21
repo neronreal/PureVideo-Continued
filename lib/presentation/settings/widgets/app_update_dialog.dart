@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/core/utils/device_utils.dart';
 import 'package:purevideo/core/services/app_update_service.dart';
 import 'package:purevideo/di/injection_container.dart';
@@ -100,7 +101,7 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
         children: [
           Icon(
             Icons.system_update_alt,
-            color: isDev ? Colors.amberAccent : const Color(0xFFE50914),
+            color: isDev ? Colors.amberAccent : AppPalette.current.accent,
           ),
           const SizedBox(width: 10),
           Expanded(

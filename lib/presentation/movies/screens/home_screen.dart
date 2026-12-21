@@ -11,6 +11,7 @@ import 'package:purevideo/core/utils/tv_nav_controller.dart';
 import 'package:purevideo/data/models/movie_model.dart';
 import 'package:purevideo/data/models/watched_model.dart';
 import 'package:purevideo/di/injection_container.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/presentation/global/widgets/error_view.dart';
 import 'package:purevideo/presentation/global/widgets/poster_image.dart';
 import 'package:purevideo/presentation/global/widgets/purevideo_logo.dart';
@@ -18,11 +19,12 @@ import 'package:purevideo/presentation/global/widgets/tv_focusable.dart';
 import 'package:purevideo/presentation/movies/bloc/movies_bloc.dart';
 import 'package:purevideo/presentation/movies/bloc/movies_event.dart';
 import 'package:purevideo/presentation/movies/bloc/movies_state.dart';
+import 'package:purevideo/presentation/movies/widgets/noir_home_view.dart';
 import 'package:purevideo/presentation/movies/widgets/tv_expandable_movie_row.dart';
 import 'package:purevideo/presentation/profile/widgets/profile_avatar.dart';
 import 'package:purevideo/presentation/settings/widgets/settings_listenable.dart';
 
-const Color _kNetflixRed = kPureVideoRed;
+Color get _kNetflixRed => AppPalette.current.accent;
 
 enum _HomeFilter { all, series, movies, myList }
 
@@ -154,19 +156,19 @@ class MovieListItem extends StatelessWidget {
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: _kNetflixRed,
-                      borderRadius: BorderRadius.only(
+                      borderRadius: const BorderRadius.only(
                         bottomLeft: Radius.circular(6),
                       ),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
+                        Text(
                           'TOP',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppPalette.current.onAccent,
                             fontSize: 7,
                             fontWeight: FontWeight.w900,
                             height: 1.0,
@@ -174,8 +176,8 @@ class MovieListItem extends StatelessWidget {
                         ),
                         Text(
                           '$topRank',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: AppPalette.current.onAccent,
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
                             height: 1.05,
@@ -657,7 +659,7 @@ class _HomeScreenState extends State<HomeScreen> {
         body: BlocBuilder<MoviesBloc, MoviesState>(
           builder: (context, state) {
             if (state is MoviesLoading) {
-              return const Center(
+              return Center(
                 child: CircularProgressIndicator(color: _kNetflixRed),
               );
             }
@@ -735,6 +737,37 @@ class _HomeScreenState extends State<HomeScreen> {
                   }
 
                   final myList = _dedupeMovies(_settingsService.getMyList());
+                  if (!isWide && _settingsService.isNoirStyle) {
+                    return NoirHomeView(
+                      featuredPool: pool,
+                      myList: myList,
+                      groupedEntries: groupedEntries,
+                      activeFilter: switch (_selectedFilter) {
+                        _HomeFilter.movies => 'movies',
+                        _HomeFilter.series => 'series',
+                        _HomeFilter.myList => 'myList',
+                        _HomeFilter.all => 'all',
+                      },
+                      onSelectFilter: (key) {
+                        setState(() {
+                          _selectedFilter = switch (key) {
+                            'movies' => _HomeFilter.movies,
+                            'series' => _HomeFilter.series,
+                            'myList' => _HomeFilter.myList,
+                            _ => _HomeFilter.all,
+                          };
+                          _selectedCategory = null;
+                        });
+                      },
+                      onRefresh: () async {
+                        setState(() => _heroSeed++);
+                        context
+                            .read<MoviesBloc>()
+                            .add(LoadMoviesRequested());
+                      },
+                      scrollController: _verticalScrollController,
+                    );
+                  }
                   return Stack(
                     children: [
                       RefreshIndicator(
@@ -1242,7 +1275,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                               Container(
                                                 width: 7,
                                                 height: 7,
-                                                decoration: const BoxDecoration(
+                                                decoration: BoxDecoration(
                                                   color: _kNetflixRed,
                                                   shape: BoxShape.circle,
                                                 ),
@@ -1453,7 +1486,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                               inMyList
                                                   ? Icons.check_rounded
                                                   : Icons.add_rounded,
-                                              color: Colors.white,
+                                              color: inMyList
+                                                  ? AppPalette.current.onAccent
+                                                  : Colors.white,
                                               size: 20,
                                             ),
                                           ),
@@ -1700,7 +1735,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Container(
                             width: 6,
                             height: 6,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               color: _kNetflixRed,
                               shape: BoxShape.circle,
                             ),
@@ -1883,7 +1918,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                   inMyList
                                       ? Icons.check_rounded
                                       : Icons.add_rounded,
-                                  color: Colors.white,
+                                  color: inMyList
+                                      ? AppPalette.current.onAccent
+                                      : Colors.white,
                                   size: 20,
                                 ),
                               ),
@@ -2101,7 +2138,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 value: progress,
                                 minHeight: 3.5,
                                 backgroundColor: Colors.white24,
-                                valueColor: const AlwaysStoppedAnimation<Color>(
+                                valueColor: AlwaysStoppedAnimation<Color>(
                                     _kNetflixRed),
                               ),
                               Padding(
@@ -2236,7 +2273,7 @@ class _CategoryDialogItem extends StatelessWidget {
                 ),
               ),
               if (selected)
-                const Icon(Icons.check_rounded, color: _kNetflixRed, size: 20),
+                Icon(Icons.check_rounded, color: _kNetflixRed, size: 20),
             ],
           ),
         ),

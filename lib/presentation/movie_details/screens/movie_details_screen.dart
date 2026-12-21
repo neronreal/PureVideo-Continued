@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:purevideo/core/services/extra_sources_service.dart';
 import 'package:purevideo/core/services/settings_service.dart';
 import 'package:purevideo/core/services/watched_service.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/core/utils/supported_enum.dart';
 import 'package:purevideo/data/models/filmweb_model.dart';
 import 'package:purevideo/data/models/link_model.dart';
@@ -24,7 +25,7 @@ import 'package:purevideo/presentation/movie_details/bloc/movie_details_event.da
 import 'package:purevideo/presentation/movie_details/bloc/movie_details_state.dart';
 import 'package:purevideo/presentation/settings/widgets/settings_listenable.dart';
 
-const Color _kNetflixRed = Color(0xFFE50914);
+Color get _kNetflixRed => AppPalette.current.accent;
 
 class MovieDetailsScreen extends StatelessWidget {
   final MovieModel? movie;
@@ -111,7 +112,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const CircularProgressIndicator(color: _kNetflixRed),
+            CircularProgressIndicator(color: _kNetflixRed),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () {
@@ -487,7 +488,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                   const SizedBox(height: 10),
                   Text(
                     errMsg!,
-                    style: const TextStyle(color: _kNetflixRed, fontSize: 12.5),
+                    style: TextStyle(color: _kNetflixRed, fontSize: 12.5),
                   ),
                 ],
               ],
@@ -499,7 +500,10 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
               child: const Text('Anuluj'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: _kNetflixRed),
+              style: FilledButton.styleFrom(
+                backgroundColor: _kNetflixRed,
+                foregroundColor: AppPalette.current.onAccent,
+              ),
               onPressed: () {
                 final rawUrl = urlCtrl.text.trim();
                 final err = ExtraSourcesService.validateVideoLinkUrl(rawUrl);
@@ -642,7 +646,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                   padding: const EdgeInsets.fromLTRB(18, 14, 12, 10),
                   child: Row(
                     children: [
-                      const Icon(Icons.dns_rounded,
+                      Icon(Icons.dns_rounded,
                           color: _kNetflixRed, size: 24),
                       const SizedBox(width: 10),
                       Expanded(
@@ -912,7 +916,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                       padding: const EdgeInsets.fromLTRB(18, 14, 12, 10),
                       child: Row(
                         children: [
-                          const Icon(Icons.dns_rounded,
+                          Icon(Icons.dns_rounded,
                               color: _kNetflixRed, size: 24),
                           const SizedBox(width: 10),
                           Expanded(
@@ -952,8 +956,8 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                     ),
                     const Divider(height: 1, color: Colors.white12),
                     if (snapshot.connectionState == ConnectionState.waiting)
-                      const Padding(
-                        padding: EdgeInsets.all(36),
+                      Padding(
+                        padding: const EdgeInsets.all(36),
                         child: Center(
                           child: CircularProgressIndicator(color: _kNetflixRed),
                         ),
@@ -1272,7 +1276,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                                                 minHeight: 4,
                                                 backgroundColor: Colors.white24,
                                                 valueColor:
-                                                    const AlwaysStoppedAnimation<
+                                                    AlwaysStoppedAnimation<
                                                         Color>(_kNetflixRed),
                                               ),
                                             ),
@@ -1411,7 +1415,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                                                             6),
                                                   ),
                                                 ),
-                                                icon: const Icon(
+                                                icon: Icon(
                                                     Icons.dns_rounded,
                                                     color: _kNetflixRed,
                                                     size: 20),
@@ -1668,7 +1672,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                             value: progress,
                             minHeight: 3.5,
                             backgroundColor: Colors.white24,
-                            valueColor: const AlwaysStoppedAnimation<Color>(
+                            valueColor: AlwaysStoppedAnimation<Color>(
                                 _kNetflixRed),
                           ),
                         ),
@@ -1683,7 +1687,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                       children: [
                         Row(
                           children: [
-                            const Text(
+                            Text(
                               'P',
                               style: TextStyle(
                                 color: _kNetflixRed,
@@ -1775,7 +1779,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                             ),
-                            icon: const Icon(Icons.dns_rounded,
+                            icon: Icon(Icons.dns_rounded,
                                 color: _kNetflixRed, size: 20),
                             label: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -1956,7 +1960,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
         side: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.focused)) {
-            return const BorderSide(color: _kNetflixRed, width: 3.0);
+            return BorderSide(color: _kNetflixRed, width: 3.0);
           }
           return BorderSide.none;
         }),
@@ -2260,7 +2264,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
       subtitle: isWatched
           ? Text(
               'Oglądano • ${(watchedEp.watchedTime ~/ 60)} min',
-              style: const TextStyle(
+              style: TextStyle(
                 color: _kNetflixRed,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,

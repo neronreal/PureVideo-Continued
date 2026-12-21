@@ -15,6 +15,7 @@ import 'package:purevideo/data/models/movie_model.dart';
 import 'package:purevideo/data/models/watched_model.dart';
 import 'package:purevideo/di/injection_container.dart';
 import 'package:purevideo/presentation/global/widgets/poster_image.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/presentation/global/widgets/purevideo_logo.dart';
 import 'package:purevideo/presentation/global/widgets/tv_focusable.dart';
 import 'package:purevideo/presentation/profile/widgets/profile_avatar.dart';
@@ -119,8 +120,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: kPureVideoRed,
-                foregroundColor: Colors.white,
+                backgroundColor: AppPalette.current.accent,
+                foregroundColor: AppPalette.current.onAccent,
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Przywróć'),
@@ -301,8 +302,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: kPureVideoRed,
-              foregroundColor: Colors.white,
+              backgroundColor: AppPalette.current.accent,
+              foregroundColor: AppPalette.current.onAccent,
             ),
             onPressed: () => Navigator.of(ctx).pop(controller.text),
             child: const Text('Zapisz'),
@@ -394,7 +395,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final double hPad = isWide ? 32 : 16;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0D),
+      backgroundColor: AppPalette.of(context).background,
       appBar: AppBar(
         backgroundColor: Colors.black,
         title: const Text(
@@ -499,9 +500,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.favorite,
-                                color: kPureVideoRed,
+                                color: AppPalette.current.accent,
                                 size: 19,
                               ),
                               const SizedBox(width: 8),
@@ -624,7 +625,7 @@ class _ProfileHeaderCard extends StatelessWidget {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: kPureVideoRed,
+                      color: AppPalette.current.accent,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: const Color(0xFF121217),
@@ -632,16 +633,16 @@ class _ProfileHeaderCard extends StatelessWidget {
                       ),
                     ),
                     child: pickingAvatar
-                        ? const Padding(
-                            padding: EdgeInsets.all(5),
+                        ? Padding(
+                            padding: const EdgeInsets.all(5),
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: AppPalette.current.onAccent,
                             ),
                           )
-                        : const Icon(
+                        : Icon(
                             Icons.camera_alt_rounded,
-                            color: Colors.white,
+                            color: AppPalette.current.onAccent,
                             size: 14,
                           ),
                   ),
@@ -777,7 +778,7 @@ class _StatCard extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Icon(icon, color: kPureVideoRed, size: 22),
+            Icon(icon, color: AppPalette.current.accent, size: 22),
             const SizedBox(height: 6),
             Text(
               '$value',

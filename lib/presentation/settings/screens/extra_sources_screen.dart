@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:purevideo/core/services/extra_sources_service.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/core/services/settings_service.dart';
 import 'package:purevideo/di/injection_container.dart';
 import 'package:purevideo/presentation/global/widgets/poster_image.dart';
@@ -35,7 +36,7 @@ class _ExtraTileSlot {
 }
 
 class _ExtraSourcesScreenState extends State<ExtraSourcesScreen> {
-  static const Color _kNetflixRed = Color(0xFFE50914);
+  static Color get _kNetflixRed => AppPalette.current.accent;
 
   final SettingsService _settings = getIt<SettingsService>();
   final ExtraSourcesService _extraSources = getIt<ExtraSourcesService>();
@@ -179,7 +180,7 @@ class _ExtraSourcesScreenState extends State<ExtraSourcesScreen> {
                     Text(
                       errMsg!,
                       style:
-                          const TextStyle(color: _kNetflixRed, fontSize: 12.5),
+                          TextStyle(color: _kNetflixRed, fontSize: 12.5),
                     ),
                   ],
                 ],
@@ -191,7 +192,10 @@ class _ExtraSourcesScreenState extends State<ExtraSourcesScreen> {
                 child: const Text('Anuluj'),
               ),
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: _kNetflixRed),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _kNetflixRed,
+                  foregroundColor: AppPalette.current.onAccent,
+                ),
                 onPressed: () async {
                   final rawUrl = urlCtrl.text.trim();
                   final err = ExtraSourcesService.validateVideoLinkUrl(rawUrl);

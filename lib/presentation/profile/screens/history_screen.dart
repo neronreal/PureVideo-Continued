@@ -5,6 +5,7 @@ import 'package:purevideo/core/utils/device_utils.dart';
 import 'package:purevideo/data/models/watched_model.dart';
 import 'package:purevideo/di/injection_container.dart';
 import 'package:purevideo/presentation/global/widgets/poster_image.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/presentation/global/widgets/purevideo_logo.dart';
 import 'package:purevideo/presentation/global/widgets/tv_focusable.dart';
 
@@ -78,8 +79,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: kPureVideoRed,
-              foregroundColor: Colors.white,
+              backgroundColor: AppPalette.current.accent,
+              foregroundColor: AppPalette.current.onAccent,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Usuń'),
@@ -112,8 +113,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: kPureVideoRed,
-              foregroundColor: Colors.white,
+              backgroundColor: AppPalette.current.accent,
+              foregroundColor: AppPalette.current.onAccent,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Wyczyść'),
@@ -131,7 +132,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final bool isWide = DeviceUtils.isWideLayout(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0D),
+      backgroundColor: AppPalette.of(context).background,
       appBar: AppBar(
         backgroundColor: Colors.black,
         title: const Text(

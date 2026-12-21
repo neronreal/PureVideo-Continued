@@ -62,6 +62,22 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias
+            android:name=".IconNoirAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_noir"
+            android:roundIcon="@drawable/ic_launcher_noir"
+            android:banner="@drawable/tv_banner"
+            android:label="Noir"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

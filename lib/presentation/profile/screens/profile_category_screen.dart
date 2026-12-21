@@ -7,6 +7,7 @@ import 'package:purevideo/data/models/movie_model.dart';
 import 'package:purevideo/data/models/watched_model.dart';
 import 'package:purevideo/di/injection_container.dart';
 import 'package:purevideo/presentation/global/widgets/poster_image.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/presentation/global/widgets/purevideo_logo.dart';
 import 'package:purevideo/presentation/global/widgets/tv_focusable.dart';
 import 'package:purevideo/presentation/profile/widgets/profile_library_helper.dart';
@@ -70,7 +71,7 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
         width > 1100 ? 6 : (width > 760 ? 5 : (width > 560 ? 4 : 3));
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0D),
+      backgroundColor: AppPalette.of(context).background,
       appBar: AppBar(
         backgroundColor: Colors.black,
         title: Text(
@@ -402,16 +403,18 @@ class _StatusChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? kPureVideoRed : const Color(0xFF18181E),
+          color: selected ? AppPalette.current.accent : AppPalette.current.card,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
-            color: selected ? kPureVideoRed : Colors.white.withAlpha(24),
+            color: selected
+                ? AppPalette.current.accent
+                : AppPalette.current.border,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? Colors.white : Colors.white70,
+            color: selected ? AppPalette.current.onAccent : Colors.white70,
             fontSize: 12.5,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),

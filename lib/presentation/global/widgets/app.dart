@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:purevideo/core/services/settings_service.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/di/injection_container.dart';
 import 'package:purevideo/presentation/accounts/bloc/accounts_bloc.dart';
 import 'package:purevideo/presentation/accounts/bloc/accounts_event.dart';
@@ -15,42 +16,63 @@ class PureVideoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SettingsListenable(builder: (context, box, child) {
-      const netflixRed = Color(0xFFE50914);
-      final isNetflix = _settingsService.isNetflixStyle;
-      final seedColor = isNetflix ? netflixRed : Colors.deepPurple;
+      final isNoir = _settingsService.isNoirStyle;
+      final palette = isNoir ? AppPalette.noir : AppPalette.netflix;
 
-      final darkColorScheme = isNetflix
-          ? ColorScheme.fromSeed(
-              seedColor: netflixRed,
+      final darkColorScheme = isNoir
+          ? const ColorScheme.dark(
+              primary: Colors.white,
+              onPrimary: Color(0xFF0B0B0D),
+              secondary: Color(0xFF9CA3AF),
+              onSecondary: Color(0xFF0B0B0D),
+              surface: Color(0xFF121215),
+              onSurface: Colors.white,
+              surfaceContainerHighest: Color(0xFF222226),
+              outline: Color(0x26FFFFFF),
+            )
+          : ColorScheme.fromSeed(
+              seedColor: palette.accent,
               brightness: Brightness.dark,
-              primary: netflixRed,
+              primary: palette.accent,
               onPrimary: Colors.white,
               surface: const Color(0xFF121212),
               surfaceContainerHighest: const Color(0xFF1F1F1F),
-            )
-          : ColorScheme.fromSeed(
-              seedColor: Colors.deepPurple,
-              brightness: Brightness.dark,
             );
+
+      final bgColor = isNoir ? palette.background : const Color(0xFF121212);
 
       return MaterialApp.router(
         title: 'PureVideo',
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: seedColor,
-            primary: isNetflix ? netflixRed : null,
-          ),
+          colorScheme: darkColorScheme,
+          scaffoldBackgroundColor: bgColor,
           useMaterial3: true,
         ),
         darkTheme: ThemeData(
           colorScheme: darkColorScheme,
-          scaffoldBackgroundColor: isNetflix ? const Color(0xFF121212) : null,
-          canvasColor: isNetflix ? const Color(0xFF121212) : null,
-          appBarTheme: isNetflix
-              ? const AppBarTheme(
-                  backgroundColor: Colors.transparent,
-                  surfaceTintColor: Colors.transparent,
-                  elevation: 0,
+          scaffoldBackgroundColor: bgColor,
+          canvasColor: bgColor,
+          cardColor: palette.card,
+          dividerColor: palette.border,
+          appBarTheme: const AppBarTheme(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            foregroundColor: Colors.white,
+          ),
+          snackBarTheme: isNoir
+              ? const SnackBarThemeData(
+                  backgroundColor: Color(0xFF1C1C20),
+                  contentTextStyle: TextStyle(color: Colors.white),
+                )
+              : null,
+          dialogTheme: isNoir
+              ? DialogThemeData(
+                  backgroundColor: const Color(0xFF17171A),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(color: Colors.white.withAlpha(22)),
+                  ),
                 )
               : null,
           brightness: Brightness.dark,

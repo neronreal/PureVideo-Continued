@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:purevideo/core/services/settings_service.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/di/injection_container.dart';
 import 'package:purevideo/presentation/global/widgets/purevideo_logo.dart';
 import 'package:purevideo/presentation/settings/widgets/settings_item.dart';
@@ -34,6 +35,7 @@ class _ThemeScreenState extends State<ThemeScreen> {
     required String value,
     required String groupValue,
     required String displayName,
+    required Color activeColor,
     required Widget badge,
   }) {
     return ExcludeFocus(
@@ -45,7 +47,7 @@ class _ThemeScreenState extends State<ThemeScreen> {
           Radio<String>(
             value: value,
             groupValue: groupValue,
-            activeColor: kPureVideoRed,
+            activeColor: activeColor,
             onChanged: (val) {
               if (val != null) {
                 _selectAppIcon(val, displayName);
@@ -66,6 +68,9 @@ class _ThemeScreenState extends State<ThemeScreen> {
       ),
       body: SettingsListenable(
         builder: (context, box, _) {
+          final palette = AppPalette.of(context);
+          final uiStyle = _settingsService.uiStyle;
+          final appIcon = _settingsService.appIcon;
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
             child: Column(
@@ -78,7 +83,7 @@ class _ThemeScreenState extends State<ThemeScreen> {
                       icon: Icons.movie_filter_outlined,
                       title: 'Netflix',
                       subtitle:
-                          'Ciemny motyw kinowy z dużym banerem polecanych, kategoriami i sekcją „Ostatnio oglądane”',
+                          'Ciemny motyw kinowy z czerwonymi akcentami',
                       onTap: () {
                         setState(() {
                           _settingsService.setUiStyle('netflix');
@@ -87,8 +92,33 @@ class _ThemeScreenState extends State<ThemeScreen> {
                       trailing: ExcludeFocus(
                         child: Radio<String>(
                           value: 'netflix',
-                          groupValue: 'netflix',
-                          activeColor: kPureVideoRed,
+                          groupValue: uiStyle,
+                          activeColor: palette.accent,
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _settingsService.setUiStyle(val);
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                    SettingsItem(
+                      icon: Icons.contrast_rounded,
+                      title: 'Noir',
+                      subtitle:
+                          'Czysty interfejs w odcieniach czerni, szarości i bieli',
+                      onTap: () {
+                        setState(() {
+                          _settingsService.setUiStyle('noir');
+                        });
+                      },
+                      trailing: ExcludeFocus(
+                        child: Radio<String>(
+                          value: 'noir',
+                          groupValue: uiStyle,
+                          activeColor: palette.accent,
                           onChanged: (val) {
                             if (val != null) {
                               setState(() {
@@ -108,15 +138,34 @@ class _ThemeScreenState extends State<ThemeScreen> {
                     SettingsItem(
                       icon: Icons.apps_rounded,
                       title: 'PureVideo',
-                      subtitle: 'Domyślna ikona',
+                      subtitle: 'Domyślna czerwona ikona',
                       onTap: () => _selectAppIcon('default', 'PureVideo'),
                       trailing: _buildIconRadio(
                         value: 'default',
-                        groupValue: 'default',
+                        groupValue: appIcon,
                         displayName: 'PureVideo',
+                        activeColor: palette.accent,
                         badge: const PureVideoMark(
                           size: 36,
                           withDarkTile: true,
+                          forceNoir: false,
+                        ),
+                      ),
+                    ),
+                    SettingsItem(
+                      icon: Icons.apps_rounded,
+                      title: 'Noir',
+                      subtitle: 'Ciemnoszara ikona',
+                      onTap: () => _selectAppIcon('noir', 'Noir'),
+                      trailing: _buildIconRadio(
+                        value: 'noir',
+                        groupValue: appIcon,
+                        displayName: 'Noir',
+                        activeColor: palette.accent,
+                        badge: const PureVideoMark(
+                          size: 36,
+                          withDarkTile: true,
+                          forceNoir: true,
                         ),
                       ),
                     ),

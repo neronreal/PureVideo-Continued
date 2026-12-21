@@ -47,8 +47,8 @@ class SettingsService {
   static const String _extraSourcesVersionKey = 'extraSourcesVersion';
   static const String _linklessUrlsKey = 'linklessUrlsJson_v1';
   static const String _verifiedUrlsKey = 'verifiedUrlsJson_v1';
-  static const String _uiStyleKey = 'uiStyle'; // 'netflix' or 'original'
-  static const String _appIconKey = 'appIcon'; // 'default' or 'netflix'
+  static const String _uiStyleKey = 'uiStyle'; // 'netflix' or 'noir'
+  static const String _appIconKey = 'appIcon'; // 'default', 'netflix', or 'noir'
   static const String _showPlayerSideSlidersKey = 'showPlayerSideSliders';
   static const String _showPlayerSeekButtonsKey = 'showPlayerSeekButtons';
   static const String _showNextEpisodeButtonKey = 'showNextEpisodeButton';
@@ -145,22 +145,31 @@ class SettingsService {
     } catch (_) {}
   }
 
-  String get uiStyle => 'netflix';
+  String get uiStyle {
+    final val = (box.get(_uiStyleKey) as String?) ?? 'netflix';
+    return val == 'noir' ? 'noir' : 'netflix';
+  }
+
+  bool get isNoirStyle => uiStyle == 'noir';
 
   bool get isNetflixStyle => true;
 
   void setUiStyle(String style) {
-    box.put(_uiStyleKey, 'netflix');
+    final normalized = style == 'noir' ? 'noir' : 'netflix';
+    box.put(_uiStyleKey, normalized);
   }
 
   String get appIcon {
     final val = (box.get(_appIconKey) as String?) ?? 'default';
-    if (val != 'default' && val != 'netflix') return 'default';
+    if (val != 'default' && val != 'netflix' && val != 'noir') {
+      return 'default';
+    }
     return val;
   }
 
   Future<void> setAppIcon(String iconKey) async {
-    final normalized = (iconKey == 'netflix') ? 'netflix' : 'default';
+    final normalized =
+        (iconKey == 'netflix' || iconKey == 'noir') ? iconKey : 'default';
     await box.put(_appIconKey, normalized);
     try {
       await _iconChannel.invokeMethod('setIcon', {'icon': normalized});

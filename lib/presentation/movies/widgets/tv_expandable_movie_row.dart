@@ -5,6 +5,7 @@ import 'package:purevideo/core/utils/supported_enum.dart';
 import 'package:purevideo/data/models/movie_model.dart';
 import 'package:purevideo/di/injection_container.dart';
 import 'package:purevideo/presentation/global/widgets/poster_image.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/presentation/global/widgets/purevideo_logo.dart';
 import 'package:purevideo/presentation/global/widgets/tv_focusable.dart';
 
@@ -286,19 +287,19 @@ class _TvExpandableMovieRowState extends State<TvExpandableMovieRow> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 6, vertical: 3),
-                                  decoration: const BoxDecoration(
-                                    color: kPureVideoRed,
-                                    borderRadius: BorderRadius.only(
+                                  decoration: BoxDecoration(
+                                    color: AppPalette.current.accent,
+                                    borderRadius: const BorderRadius.only(
                                       bottomLeft: Radius.circular(8),
                                     ),
                                   ),
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'TOP',
                                         style: TextStyle(
-                                          color: Colors.white,
+                                          color: AppPalette.current.onAccent,
                                           fontSize: 7.5,
                                           fontWeight: FontWeight.w900,
                                           height: 1.0,
@@ -306,8 +307,8 @@ class _TvExpandableMovieRowState extends State<TvExpandableMovieRow> {
                                       ),
                                       Text(
                                         '${item.topRank}',
-                                        style: const TextStyle(
-                                          color: Colors.white,
+                                        style: TextStyle(
+                                          color: AppPalette.current.onAccent,
                                           fontSize: 11,
                                           fontWeight: FontWeight.w900,
                                           height: 1.05,
@@ -428,9 +429,9 @@ class _TvExpandableMovieRowState extends State<TvExpandableMovieRow> {
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 6, vertical: 2),
-                                      decoration: const BoxDecoration(
-                                        color: kPureVideoRed,
-                                        borderRadius: BorderRadius.only(
+                                      decoration: BoxDecoration(
+                                        color: AppPalette.current.accent,
+                                        borderRadius: const BorderRadius.only(
                                           topLeft: Radius.circular(4),
                                           topRight: Radius.circular(4),
                                         ),
@@ -439,8 +440,8 @@ class _TvExpandableMovieRowState extends State<TvExpandableMovieRow> {
                                         item.bottomBadge!,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white,
+                                        style: TextStyle(
+                                          color: AppPalette.current.onAccent,
                                           fontSize: 9.5,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -459,8 +460,8 @@ class _TvExpandableMovieRowState extends State<TvExpandableMovieRow> {
                                   minHeight: 4,
                                   backgroundColor: Colors.white24,
                                   valueColor:
-                                      const AlwaysStoppedAnimation<Color>(
-                                          kPureVideoRed),
+                                      AlwaysStoppedAnimation<Color>(
+                                          AppPalette.current.accent),
                                 ),
                               ),
                           ],

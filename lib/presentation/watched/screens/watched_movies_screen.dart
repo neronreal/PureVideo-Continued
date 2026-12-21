@@ -8,12 +8,13 @@ import 'package:purevideo/core/utils/tv_nav_controller.dart';
 import 'package:purevideo/data/models/watched_model.dart';
 import 'package:purevideo/di/injection_container.dart';
 import 'package:purevideo/presentation/global/widgets/poster_image.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/presentation/global/widgets/purevideo_logo.dart';
 import 'package:purevideo/presentation/global/widgets/tv_focusable.dart';
 import 'package:purevideo/presentation/movies/widgets/tv_expandable_movie_row.dart';
 import 'package:purevideo/presentation/settings/widgets/settings_listenable.dart';
 
-const Color _kNetflixRed = kPureVideoRed;
+Color get _kNetflixRed => AppPalette.current.accent;
 
 class WatchedMoviesScreen extends StatefulWidget {
   const WatchedMoviesScreen({super.key});
@@ -34,7 +35,7 @@ class _WatchedMoviesScreenState extends State<WatchedMoviesScreen> {
         width > 1100 ? 6 : (width > 760 ? 5 : (width > 560 ? 4 : 3));
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0D),
+      backgroundColor: AppPalette.of(context).background,
       appBar: isWide
           ? null
           : AppBar(
@@ -310,7 +311,7 @@ class _WatchedMoviesScreenState extends State<WatchedMoviesScreen> {
                                   minHeight: 4,
                                   backgroundColor: Colors.black54,
                                   valueColor:
-                                      const AlwaysStoppedAnimation<Color>(
+                                      AlwaysStoppedAnimation<Color>(
                                           _kNetflixRed),
                                 ),
                               ),

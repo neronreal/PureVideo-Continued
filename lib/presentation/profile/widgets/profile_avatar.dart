@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:purevideo/core/services/settings_service.dart';
 import 'package:purevideo/di/injection_container.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/presentation/global/widgets/purevideo_logo.dart';
 import 'package:purevideo/presentation/settings/widgets/settings_listenable.dart';
 
@@ -34,8 +35,10 @@ class ProfileAvatar extends StatelessWidget {
             border: border,
             gradient: hasFile
                 ? null
-                : const LinearGradient(
-                    colors: [kPureVideoRed, Color(0xFF7D0008)],
+                : LinearGradient(
+                    colors: AppPalette.current.isNoir
+                        ? const [Color(0xFF2E3034), Color(0xFF1A1B1E)]
+                        : const [kPureVideoRed, Color(0xFF7D0008)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),

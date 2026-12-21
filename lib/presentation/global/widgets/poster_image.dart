@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/core/services/poster_cache_service.dart';
 
 class PosterImage extends StatefulWidget {
@@ -146,9 +147,9 @@ class _PosterImageState extends State<PosterImage> {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.movie_creation_outlined,
-            color: Color(0xFFE50914),
+            color: AppPalette.current.accent,
             size: 28,
           ),
           if (t.isNotEmpty) ...[

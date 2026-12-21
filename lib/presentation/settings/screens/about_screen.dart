@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:purevideo/core/services/settings_service.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/di/injection_container.dart';
 import 'package:purevideo/presentation/global/widgets/purevideo_logo.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -266,11 +267,11 @@ class _AboutScreenState extends State<AboutScreen> {
                           width: 42,
                           height: 42,
                           alignment: Alignment.center,
-                          color: const Color(0xFFE50914).withValues(alpha: 0.16),
+                          color: AppPalette.current.accent.withValues(alpha: 0.16),
                           child: Text(
                             creators[i].name.substring(0, 1).toUpperCase(),
                             style: textTheme.titleSmall?.copyWith(
-                              color: const Color(0xFFE50914),
+                              color: AppPalette.current.accent,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -312,7 +313,7 @@ class _AboutScreenState extends State<AboutScreen> {
                       Text(
                         creators[i].role,
                         style: textTheme.labelMedium?.copyWith(
-                          color: const Color(0xFFE50914),
+                          color: AppPalette.current.accent,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

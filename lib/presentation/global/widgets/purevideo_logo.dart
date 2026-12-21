@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 
 const Color kPureVideoRed = Color(0xFFE50914);
 const Color kPureVideoDeepRed = Color(0xFFB1060F);
@@ -8,20 +9,29 @@ const Color kPureVideoDarkBg = Color(0xFF09090C);
 class PureVideoMark extends StatelessWidget {
   final double size;
   final bool withDarkTile;
+  final bool? forceNoir;
 
   const PureVideoMark({
     super.key,
     this.size = 28,
     this.withDarkTile = false,
+    this.forceNoir,
   });
 
   @override
   Widget build(BuildContext context) {
+    final useNoir = forceNoir ?? AppPalette.current.isNoir;
+    final stemColor =
+        useNoir ? AppPalette.noir.logoStem : kPureVideoDeepRed;
+    final loopColor = useNoir ? AppPalette.noir.logoLoop : kPureVideoRed;
     final mark = SizedBox(
       width: size,
       height: size,
       child: CustomPaint(
-        painter: _PureVideoMarkPainter(),
+        painter: _PureVideoMarkPainter(
+          stemColor: stemColor,
+          loopColor: loopColor,
+        ),
       ),
     );
     if (!withDarkTile) return mark;
@@ -30,18 +40,31 @@ class PureVideoMark extends StatelessWidget {
       height: size,
       padding: EdgeInsets.all(size * 0.14),
       decoration: BoxDecoration(
-        color: kPureVideoDarkBg,
+        color: useNoir ? Colors.black : kPureVideoDarkBg,
         borderRadius: BorderRadius.circular(size * 0.22),
-        border: Border.all(color: Colors.white12, width: 0.8),
+        border: Border.all(
+          color: useNoir ? Colors.white.withAlpha(28) : Colors.white12,
+          width: 0.8,
+        ),
       ),
       child: CustomPaint(
-        painter: _PureVideoMarkPainter(),
+        painter: _PureVideoMarkPainter(
+          stemColor: stemColor,
+          loopColor: loopColor,
+        ),
       ),
     );
   }
 }
 
 class _PureVideoMarkPainter extends CustomPainter {
+  final Color stemColor;
+  final Color loopColor;
+
+  _PureVideoMarkPainter({
+    this.stemColor = kPureVideoDeepRed,
+    this.loopColor = kPureVideoRed,
+  });
   @override
   void paint(Canvas canvas, Size size) {
     // Normalized to the exact 0..108 emblem coordinates (bounding box ~28..84 x 20..88)
@@ -56,9 +79,9 @@ class _PureVideoMarkPainter extends CustomPainter {
     canvas.translate(dx, dy);
     canvas.scale(scale);
 
-    // 1. Vertical stem of P (deep crimson #B1060F)
+    // 1. Vertical stem of P
     final stemPaint = Paint()
-      ..color = kPureVideoDeepRed
+      ..color = stemColor
       ..style = PaintingStyle.fill;
     final stemPath = Path()
       ..moveTo(31, 21)
@@ -68,9 +91,9 @@ class _PureVideoMarkPainter extends CustomPainter {
       ..close();
     canvas.drawPath(stemPath, stemPaint);
 
-    // 2. Curved ribbon loop of P (bright crimson #E50914)
+    // 2. Curved ribbon loop of P
     final loopPaint = Paint()
-      ..color = kPureVideoRed
+      ..color = loopColor
       ..style = PaintingStyle.fill;
     final loopPath = Path()
       ..moveTo(31, 21)
@@ -101,7 +124,8 @@ class _PureVideoMarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PureVideoMarkPainter oldDelegate) =>
+      oldDelegate.stemColor != stemColor || oldDelegate.loopColor != loopColor;
 }
 
 /// Unified PureVideo Emblem + "PureVideo" two-tone wordmark matching tv_banner.png.
@@ -117,6 +141,7 @@ class PureVideoWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -132,14 +157,14 @@ class PureVideoWordmark extends StatelessWidget {
                 letterSpacing: -0.6,
                 height: 1.0,
               ),
-              children: const [
-                TextSpan(
+              children: [
+                const TextSpan(
                   text: 'Pure',
                   style: TextStyle(color: Colors.white),
                 ),
                 TextSpan(
                   text: 'Video',
-                  style: TextStyle(color: kPureVideoRed),
+                  style: TextStyle(color: palette.logoTextAccent),
                 ),
               ],
             ),

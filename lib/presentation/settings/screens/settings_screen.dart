@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:purevideo/core/services/app_update_service.dart';
 import 'package:purevideo/core/services/extra_sources_service.dart';
 import 'package:purevideo/core/services/settings_service.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/core/utils/device_utils.dart';
 import 'package:purevideo/core/utils/tv_nav_controller.dart';
 import 'package:purevideo/di/injection_container.dart';
@@ -25,7 +26,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final isWide = DeviceUtils.isWideLayout(context);
     return Scaffold(
-      backgroundColor: isWide ? const Color(0xFF0A0A0D) : null,
+      backgroundColor: isWide ? AppPalette.of(context).background : null,
       appBar: isWide
           ? null
           : AppBar(title: const Text('Ustawienia'), centerTitle: true),

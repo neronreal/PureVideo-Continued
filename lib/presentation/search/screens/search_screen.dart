@@ -9,6 +9,7 @@ import 'package:purevideo/core/services/settings_service.dart';
 import 'package:purevideo/core/utils/device_utils.dart';
 import 'package:purevideo/data/models/movie_model.dart';
 import 'package:purevideo/di/injection_container.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/presentation/global/widgets/error_view.dart';
 import 'package:purevideo/presentation/global/widgets/poster_image.dart';
 import 'package:purevideo/presentation/global/widgets/purevideo_logo.dart';
@@ -17,7 +18,7 @@ import 'package:purevideo/presentation/search/bloc/search_block.dart';
 import 'package:purevideo/presentation/search/bloc/search_event.dart';
 import 'package:purevideo/presentation/search/bloc/search_state.dart';
 
-const Color _kNetflixRed = kPureVideoRed;
+Color get _kNetflixRed => AppPalette.current.accent;
 
 class SearchScreen extends StatelessWidget {
   const SearchScreen({super.key});
@@ -26,7 +27,7 @@ class SearchScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final isWide = DeviceUtils.isWideLayout(context);
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0D),
+      backgroundColor: AppPalette.of(context).background,
       appBar: isWide
           ? null
           : AppBar(title: const Text('Szukaj'), centerTitle: true),
@@ -45,15 +46,27 @@ class SearchMovieTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final radius = BorderRadius.circular(palette.isNoir ? 14 : 8);
     return RepaintBoundary(
       child: TvFocusable(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: radius,
         onTap: () => context.pushNamed(
           'movie_details_plain',
           extra: movie,
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+        child: Container(
+          decoration: BoxDecoration(
+            color: palette.isNoir ? palette.card : null,
+            borderRadius: radius,
+            border: palette.isNoir
+                ? Border.all(
+                    color: Colors.white.withAlpha(18),
+                    width: 0.9,
+                  )
+                : null,
+          ),
+          clipBehavior: Clip.antiAlias,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -237,9 +250,16 @@ class _SearchScreenContentState extends State<SearchScreenContent>
                     Expanded(
                       child: Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1A1A20),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.white12),
+                          color: AppPalette.current.isNoir
+                              ? AppPalette.noir.card
+                              : const Color(0xFF1A1A20),
+                          borderRadius: BorderRadius.circular(
+                              AppPalette.current.isNoir ? 16 : 12),
+                          border: Border.all(
+                            color: AppPalette.current.isNoir
+                                ? Colors.white.withAlpha(24)
+                                : Colors.white12,
+                          ),
                         ),
                         child: TextField(
                           focusNode: _tvNav.searchInputNode,
@@ -287,7 +307,8 @@ class _SearchScreenContentState extends State<SearchScreenContent>
                     const SizedBox(width: 10),
                     TvFocusable(
                       focusNode: _tvNav.searchButtonNode,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(
+                          AppPalette.current.isNoir ? 16 : 12),
                       focusScale: 1.04,
                       onTap: _submitSearch,
                       child: Container(
@@ -295,18 +316,20 @@ class _SearchScreenContentState extends State<SearchScreenContent>
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         decoration: BoxDecoration(
                           color: _kNetflixRed,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(
+                              AppPalette.current.isNoir ? 16 : 12),
                         ),
                         alignment: Alignment.center,
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.search, color: Colors.white, size: 20),
-                            SizedBox(width: 6),
+                            Icon(Icons.search,
+                                color: AppPalette.current.onAccent, size: 20),
+                            const SizedBox(width: 6),
                             Text(
                               'Szukaj',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: AppPalette.current.onAccent,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 14,
                               ),
@@ -363,15 +386,15 @@ class _SearchScreenContentState extends State<SearchScreenContent>
                 ),
               ],
             ] else if (state is SearchLoading) ...[
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.all(38),
+                  padding: const EdgeInsets.all(38),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       CircularProgressIndicator(color: _kNetflixRed),
-                      SizedBox(height: 14),
-                      Text(
+                      const SizedBox(height: 14),
+                      const Text(
                         'Wyszukiwanie tytułów z aktywnymi linkami...',
                         style: TextStyle(color: Colors.white70, fontSize: 13),
                       ),

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:purevideo/core/services/settings_service.dart';
+import 'package:purevideo/core/theme/app_palette.dart';
 import 'package:purevideo/core/utils/device_utils.dart';
 import 'package:purevideo/data/models/movie_model.dart';
 import 'package:purevideo/data/repositories/video_source_repository.dart';
@@ -17,7 +18,7 @@ import 'package:purevideo/presentation/player/bloc/player_state.dart';
 import 'package:purevideo/presentation/settings/widgets/settings_listenable.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 
-const Color _kNetflixRed = Color(0xFFE50914);
+Color get _kNetflixRed => AppPalette.current.accent;
 
 class PlayerScreen extends StatefulWidget {
   final MovieDetailsModel movie;
@@ -293,7 +294,7 @@ class _PlayerViewState extends State<PlayerView>
                   padding: const EdgeInsets.fromLTRB(18, 12, 12, 10),
                   child: Row(
                     children: [
-                      const Icon(Icons.dns_rounded,
+                      Icon(Icons.dns_rounded,
                           color: _kNetflixRed, size: 22),
                       const SizedBox(width: 10),
                       Expanded(
@@ -401,7 +402,7 @@ class _PlayerViewState extends State<PlayerView>
                                             _buildBadge(
                                               'Aktywne',
                                               _kNetflixRed,
-                                              Colors.white,
+                                              AppPalette.current.onAccent,
                                             ),
                                           ],
                                         ],
@@ -477,7 +478,7 @@ class _PlayerViewState extends State<PlayerView>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const CircularProgressIndicator(color: _kNetflixRed),
+            CircularProgressIndicator(color: _kNetflixRed),
             const SizedBox(height: 16),
             Text(
               state.displayState,
@@ -643,7 +644,7 @@ class _PlayerViewState extends State<PlayerView>
                           onPressed: () =>
                               _showSourcesBottomSheet(context, state, bloc),
                           style: TextButton.styleFrom(
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppPalette.current.onAccent,
                             backgroundColor: _kNetflixRed,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 6),
@@ -651,8 +652,8 @@ class _PlayerViewState extends State<PlayerView>
                               borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          icon: const Icon(Icons.dns_rounded,
-                              color: Colors.white, size: 17),
+                          icon: Icon(Icons.dns_rounded,
+                              color: AppPalette.current.onAccent, size: 17),
                           label: Text(
                             'Źródła (${state.videoSources!.length})',
                             style: const TextStyle(
@@ -786,7 +787,7 @@ class _PlayerViewState extends State<PlayerView>
                           shape: BoxShape.circle,
                           border: Border.all(color: _kNetflixRed, width: 2),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.cast_connected_rounded,
                           color: _kNetflixRed,
                           size: 48,
@@ -1041,7 +1042,7 @@ class _PlayerViewState extends State<PlayerView>
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(color: _kNetflixRed, strokeWidth: 3.5),
+          CircularProgressIndicator(color: _kNetflixRed, strokeWidth: 3.5),
           if (state.displayState.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
@@ -1480,7 +1481,7 @@ class _PlayerViewState extends State<PlayerView>
                   ),
                 ),
                 icon:
-                    const Icon(Icons.dns_rounded, color: _kNetflixRed, size: 17),
+                    Icon(Icons.dns_rounded, color: _kNetflixRed, size: 17),
                 label: Text(
                   'Źródła (${state.videoSources!.length})',
                   style: const TextStyle(

@@ -28,7 +28,8 @@ class MainActivity : AudioServiceActivity() {
 
     private val aliases = mapOf(
         "default" to "io.github.majusss.purevideo.IconDefaultAlias",
-        "netflix" to "io.github.majusss.purevideo.IconNetflixAlias"
+        "netflix" to "io.github.majusss.purevideo.IconNetflixAlias",
+        "noir" to "io.github.majusss.purevideo.IconNoirAlias"
     )
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
