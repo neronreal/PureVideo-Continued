@@ -203,10 +203,20 @@ class BajeczkiMovieRepository implements MovieRepository {
   static String buildPosterUrl(String? rawPosterPath) {
     final p = (rawPosterPath ?? '').trim();
     if (p.isEmpty) return '';
-    if (p.startsWith('http://') || p.startsWith('https://')) return p;
-    if (p.startsWith('//')) return 'https:$p';
-    if (p.startsWith('/')) return '$siteBaseUrl$p';
-    return '$siteBaseUrl/images/v1/format=auto,quality=75,fit=cover,w=300,h=450/$p';
+    String url;
+    if (p.startsWith('http://') || p.startsWith('https://')) {
+      url = p;
+    } else if (p.startsWith('//')) {
+      url = 'https:$p';
+    } else if (p.startsWith('/')) {
+      url = '$siteBaseUrl$p';
+    } else {
+      return '$siteBaseUrl/images/v1/format=auto,quality=90,fit=cover,w=500,h=750/$p';
+    }
+    return url.replaceFirst(
+      RegExp(r'/images/v1/[^/]+/'),
+      '/images/v1/format=auto,quality=90,fit=cover,w=500,h=750/',
+    );
   }
 
   static ServiceMovieModel? _hitToServiceMovie(
@@ -379,9 +389,17 @@ class BajeczkiMovieRepository implements MovieRepository {
   }
 
   String _extractPagePoster(dynamic doc) {
-    for (final img in doc.querySelectorAll('main img[src], img[alt^="Plakat"]')) {
+    final posterImg = doc.querySelector('img[alt^="Plakat"]');
+    final posterSrc = (posterImg?.attributes['src'] ?? '').trim();
+    if (posterSrc.isNotEmpty) {
+      return buildPosterUrl(posterSrc);
+    }
+
+    for (final img in doc.querySelectorAll('main img[src]')) {
       final src = (img.attributes['src'] ?? '').trim();
-      if (src.contains('/images/v1/') && !src.contains('w=480,h=270')) {
+      if (src.contains('/images/v1/') &&
+          !src.contains('w=480,h=270') &&
+          !src.contains('backdrop')) {
         return buildPosterUrl(src);
       }
     }
@@ -393,10 +411,10 @@ class BajeczkiMovieRepository implements MovieRepository {
   }
 
   String _extractPageDescription(dynamic doc) {
-    final folded = decodeHtmlText(
-      doc.querySelector('#folded-text-content')?.text ?? '',
+    final firstParagraph = decodeHtmlText(
+      doc.querySelector('#folded-text-content p')?.text ?? '',
     );
-    if (folded.isNotEmpty) return folded;
+    if (firstParagraph.isNotEmpty) return firstParagraph;
 
     var metaDesc =
         (doc.querySelector('meta[name="description"]')?.attributes['content'] ??
@@ -409,7 +427,12 @@ class BajeczkiMovieRepository implements MovieRepository {
           '',
         )
         .trim();
-    return metaDesc.isNotEmpty ? metaDesc : 'Brak opisu';
+    if (metaDesc.isNotEmpty) return metaDesc;
+
+    final folded = decodeHtmlText(
+      doc.querySelector('#folded-text-content')?.text ?? '',
+    );
+    return folded.isNotEmpty ? folded : 'Brak opisu';
   }
 
   @override

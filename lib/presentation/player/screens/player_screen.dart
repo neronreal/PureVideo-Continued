@@ -637,7 +637,8 @@ class _PlayerViewState extends State<PlayerView>
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (state.videoSources != null &&
+                      if (getIt<SettingsService>().showPlayerSourcesButton &&
+                          state.videoSources != null &&
                           state.videoSources!.length > 1)
                         TextButton.icon(
                           onPressed: () =>
@@ -1466,7 +1467,9 @@ class _PlayerViewState extends State<PlayerView>
                 ),
               ),
             ),
-            if (state.videoSources != null && state.videoSources!.length > 1) ...[
+            if (getIt<SettingsService>().showPlayerSourcesButton &&
+                state.videoSources != null &&
+                state.videoSources!.length > 1) ...[
               const SizedBox(width: 8),
               TextButton.icon(
                 onPressed: () => _showSourcesBottomSheet(context, state, bloc),

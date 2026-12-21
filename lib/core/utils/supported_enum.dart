@@ -123,3 +123,14 @@ extension SupportedServiceExtension on SupportedService {
           ),
       };
 }
+
+/// Formats unique service labels, capping visible names at [maxVisible]
+/// and appending ` +N` when more sources are available.
+String formatServiceLabels(
+  Iterable<SupportedService> services, {
+  int maxVisible = 2,
+}) {
+  final names = services.map((s) => s.displayName).toSet().toList();
+  if (names.length <= maxVisible) return names.join(' • ');
+  return '${names.take(maxVisible).join(' • ')} +${names.length - maxVisible}';
+}

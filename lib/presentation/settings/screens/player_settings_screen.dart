@@ -90,6 +90,26 @@ class _PlayerSettingsScreenState extends State<PlayerSettingsScreen> {
                       ),
                     ),
                   ),
+                  SettingsItem(
+                    icon: Icons.dns_rounded,
+                    title: 'Przycisk „Źródła”',
+                    subtitle: _settingsService.showPlayerSourcesButton
+                        ? 'Widoczny w odtwarzaczu'
+                        : 'Ukryty w odtwarzaczu',
+                    onTap: () {
+                      _settingsService.setShowPlayerSourcesButton(
+                        !_settingsService.showPlayerSourcesButton,
+                      );
+                    },
+                    trailing: ExcludeFocus(
+                      child: Switch(
+                        value: _settingsService.showPlayerSourcesButton,
+                        onChanged: (value) {
+                          _settingsService.setShowPlayerSourcesButton(value);
+                        },
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ],

@@ -492,7 +492,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: EdgeInsets.fromLTRB(hPad, 22, hPad, 10),
+                        padding: EdgeInsets.fromLTRB(hPad, 18, hPad, 10),
                         child: TvFocusable(
                           borderRadius: BorderRadius.circular(8),
                           onTap: () => _openCategory('favorites'),
@@ -530,13 +530,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: EdgeInsets.fromLTRB(hPad, 22, hPad, 10),
+                        padding: EdgeInsets.fromLTRB(hPad, 18, hPad, 10),
                         child: TvFocusable(
                           borderRadius: BorderRadius.circular(8),
                           onTap: () => _openCategory('planned'),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              const Icon(
+                                Icons.bookmark_rounded,
+                                color: kPureVideoRed,
+                                size: 19,
+                              ),
+                              const SizedBox(width: 8),
                               const Text(
                                 'Planowane',
                                 style: TextStyle(
@@ -834,17 +840,25 @@ class _HorizontalMovieStrip extends StatelessWidget {
       );
     }
 
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final int cols =
+        screenWidth > 1100 ? 6 : (screenWidth > 760 ? 5 : (screenWidth > 560 ? 4 : 3));
+    const double spacing = 10;
+    final double cardWidth =
+        (screenWidth - (horizontalPadding * 2) - (spacing * (cols - 1))) / cols;
+    final double cardHeight = cardWidth / 0.67;
+
     return SizedBox(
-      height: 170,
+      height: cardHeight,
       child: ListView.separated(
         padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
         scrollDirection: Axis.horizontal,
         itemCount: movies.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        separatorBuilder: (_, __) => const SizedBox(width: spacing),
         itemBuilder: (context, index) {
           final m = movies[index];
           return SizedBox(
-            width: 114,
+            width: cardWidth,
             child: TvFocusable(
               borderRadius: BorderRadius.circular(8),
               onTap: () => context.pushNamed(

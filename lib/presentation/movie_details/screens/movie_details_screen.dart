@@ -1348,10 +1348,10 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                                             const SizedBox(width: 12),
                                             Expanded(
                                               child: Text(
-                                                movie.services
-                                                    .map((s) =>
-                                                        s.service.displayName)
-                                                    .join(' • '),
+                                                formatServiceLabels(
+                                                  movie.services
+                                                      .map((s) => s.service),
+                                                ),
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
                                                   color: Colors.white70,
@@ -1743,9 +1743,9 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                movie.services
-                                    .map((s) => s.service.displayName)
-                                    .join(' • '),
+                                formatServiceLabels(
+                                  movie.services.map((s) => s.service),
+                                ),
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Colors.white60,

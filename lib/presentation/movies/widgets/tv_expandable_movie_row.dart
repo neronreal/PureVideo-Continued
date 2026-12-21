@@ -483,10 +483,9 @@ class _TvExpandableMovieRowState extends State<TvExpandableMovieRow> {
                           ? m.services.first.category
                           : null,
                       isSeries);
-                  final sources = m.services
-                      .map((s) => s.service.displayName)
-                      .toSet()
-                      .join(' • ');
+                  final sources = formatServiceLabels(
+                    m.services.map((s) => s.service),
+                  );
                   final ageBadge = _ageBadge(m);
                   final metaParts = <String>[
                     ageBadge,

@@ -1108,10 +1108,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final catTag = (rawCat != null && rawCat.trim().isNotEmpty)
         ? _cleanCategoryName(rawCat)
         : (isSeries ? 'Serial' : 'Film');
-    final serviceTag = movie.services
-        .map((s) => s.service.displayName)
-        .toSet()
-        .join(' • ');
+    final serviceTag = formatServiceLabels(
+      movie.services.map((s) => s.service),
+    );
     final ageBadge = pvAgeBadgeForMovie(movie);
 
     return Padding(
@@ -1603,10 +1602,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final catTag = (rawCat != null && rawCat.trim().isNotEmpty)
         ? _cleanCategoryName(rawCat)
         : (isSeries ? 'Serial' : 'Film');
-    final serviceTag = movie.services
-        .map((s) => s.service.displayName)
-        .toSet()
-        .join(' • ');
+    final serviceTag = formatServiceLabels(
+      movie.services.map((s) => s.service),
+    );
     final ageBadge = pvAgeBadgeForMovie(movie);
     final screenW = MediaQuery.sizeOf(context).width;
     final heroHeight = screenW >= 600 ? 375.0 : 318.0;
