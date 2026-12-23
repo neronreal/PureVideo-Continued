@@ -694,7 +694,13 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                           borderRadius: BorderRadius.circular(12),
                           onTap: () {
                             Navigator.of(ctx).pop();
-                            _openPlayer(context, state, sourceIndex: idx);
+                            final originalIdx =
+                                initialSources.indexWhere((x) => x.url == s.url);
+                            _openPlayer(
+                              context,
+                              state,
+                              sourceIndex: originalIdx >= 0 ? originalIdx : idx,
+                            );
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -990,13 +996,18 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                                 borderRadius: BorderRadius.circular(12),
                                 onTap: () {
                                   Navigator.of(ctx).pop();
+                                  final originalIdx = baseSources
+                                      .indexWhere((x) => x.url == s.url);
                                   context.pushNamed(
                                     'player',
                                     extra: movie,
                                     queryParameters: {
                                       'season': seasonIdx.toString(),
                                       'episode': episodeIndex.toString(),
-                                      'source': idx.toString(),
+                                      'source': (originalIdx >= 0
+                                              ? originalIdx
+                                              : idx)
+                                          .toString(),
                                     },
                                   );
                                 },
@@ -1965,8 +1976,9 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
   }
 
   String watchedText(MovieDetailsState state) {
+    final movie = state.movie!;
     if (state.watched != null) {
-      if (state.movie!.isSeries) {
+      if (movie.isSeries) {
         final target = _watchedService.getResumeTarget(
           state.watched,
           seasonsOverride: state.seasons,
@@ -1976,10 +1988,17 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
         final eNum = target?.episodeNumber ?? 1;
         return 'Kontynuuj S$sNum:E$eNum';
       } else {
+        final isExplicitCompleted =
+            _settingsService.getExplicitWatchStatus(_asMovieModel(movie)) ==
+                WatchStatus.completed;
+        if (_watchedService.isMovieCompleted(state.watched!) ||
+            isExplicitCompleted) {
+          return 'Odtwórz';
+        }
         return 'Wznów odtwarzanie';
       }
     } else {
-      if (state.movie!.isSeries) {
+      if (movie.isSeries) {
         final sNum =
             state.currentSeason?.number ?? (state.selectedSeasonIndex + 1);
         return 'Odtwórz sezon $sNum';

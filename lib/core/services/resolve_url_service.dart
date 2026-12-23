@@ -608,6 +608,11 @@ class ResolveUrlService {
         ...baseHeaders,
         'Referer': currentUrl,
         'Content-Type': 'application/json',
+        'Accept': '*/*',
+        'Accept-Language': 'pl-PL,pl;q=0.9,en-US;q=0.8,en;q=0.7',
+        'Sec-Fetch-Site': 'same-origin',
+        'Sec-Fetch-Mode': 'cors',
+        'Sec-Fetch-Dest': 'empty',
         if (isMfw09) 'X-Embed-Origin': 'play.ekino.link',
         if (isMfw09) 'X-Embed-Referer': 'https://play.ekino.link/',
         if (isMfw09) 'X-Embed-Parent': 'https://play.ekino.link/',
@@ -1946,13 +1951,14 @@ class ResolveUrlService {
     if (sources.isEmpty || sources.every((s) => s.knownQuality != null)) {
       return sources;
     }
-    return Future.wait(sources.map((s) {
+    final enriched = await Future.wait(sources.map((s) {
       if (s.knownQuality != null) return Future.value(s);
       return _probeSourceQuality(s).timeout(
         const Duration(seconds: 4),
         onTimeout: () => s,
       );
     }));
+    return sortByQuality(enriched);
   }
 
   Future<List<VideoSource>> _resolvePixeldrainInDart(
@@ -2368,15 +2374,18 @@ class ResolveUrlService {
         'Origin': origin,
       };
 
-      // 0. Vidneo.cc: Next.js payload with "/hls/.../master.m3u8"
+      // 0. Vidneo.cc: Next.js payload with "/hls/.../master.m3u8" or full "https://.../hls/.../master.m3u8"
       if (currentUrl.contains('vidneo.') || html.contains('VIDNEO')) {
         final vnMatch = RegExp(
-          r'''\\?"src\\?"\s*:\s*\\?"(/hls/[^"\\]+\.m3u8[^"\\]*)\\?"''',
+          r'''\\?"src\\?"\s*:\s*\\?"((?:https?:)?//[^"\\]+/hls/[^"\\]+\.m3u8[^"\\]*|/hls/[^"\\]+\.m3u8[^"\\]*)\\?"''',
         ).firstMatch(html);
         if (vnMatch != null) {
           final hlsPath = vnMatch.group(1)!;
-          final fullUrl =
-              hlsPath.startsWith('http') ? hlsPath : '$origin$hlsPath';
+          final fullUrl = hlsPath.startsWith('http')
+              ? hlsPath
+              : (hlsPath.startsWith('//')
+                  ? 'https:$hlsPath'
+                  : '$origin$hlsPath');
           final vnHeaders = <String, String>{
             ...hdrs,
             'Referer': currentUrl,
