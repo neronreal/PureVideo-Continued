@@ -1109,9 +1109,21 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
         : null;
     final int watchedSec = watched?.watchedTime ?? 0;
     final int denom = _watchedService.getProgressDenom(movie, watched);
-    final double progress = resumeTarget != null
+    final double baseProgress = resumeTarget != null
         ? resumeTarget.progress
-        : (watchedSec > 0 ? (watchedSec / denom).clamp(0.05, 0.99) : 0.0);
+        : (watched != null
+            ? _watchedService.getProgress(watched, minClamp: 0.05)
+            : (watchedSec > 0 ? (watchedSec / denom).clamp(0.05, 0.99) : 0.0));
+    final bool isExplicitlyCompleted =
+        _settingsService.getExplicitWatchStatus(movieModel) ==
+            WatchStatus.completed;
+    final double progress =
+        (!movie.isSeries && isExplicitlyCompleted) ||
+                (movie.isSeries &&
+                    isExplicitlyCompleted &&
+                    resumeTarget == null)
+            ? 1.0
+            : baseProgress;
 
     final directSources = _settingsService.filterSourcesByQuality(
       (movie.directUrls ?? const <VideoSource>[])

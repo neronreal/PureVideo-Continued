@@ -94,8 +94,8 @@ class _PlayerSettingsScreenState extends State<PlayerSettingsScreen> {
                     icon: Icons.dns_rounded,
                     title: 'Przycisk „Źródła”',
                     subtitle: _settingsService.showPlayerSourcesButton
-                        ? 'Widoczny na pasku sterowania odtwarzacza'
-                        : 'Ukryty na pasku sterowania odtwarzacza',
+                        ? 'Widoczny na pasku odtwarzacza'
+                        : 'Ukryty na pasku odtwarzacza',
                     onTap: () {
                       _settingsService.setShowPlayerSourcesButton(
                         !_settingsService.showPlayerSourcesButton,

@@ -138,6 +138,17 @@ class MovieDetailsBloc extends Bloc<MovieDetailsEvent, MovieDetailsState> {
     return fallbackDetails;
   }
 
+  static bool _looksLikeSeries(ServiceMovieModel m) {
+    final u = m.url.toLowerCase();
+    final c = (m.category ?? '').toLowerCase();
+    return u.contains('/serie/') ||
+        u.contains('/seriale/') ||
+        u.contains('/bajki/') ||
+        u.contains('/s/') ||
+        u.contains('serial') ||
+        c.contains('serial');
+  }
+
   Future<void> _onLoadMovieDetails(
       LoadMovieDetails event, Emitter<MovieDetailsState> emit) async {
     try {
@@ -197,6 +208,98 @@ class MovieDetailsBloc extends Bloc<MovieDetailsEvent, MovieDetailsState> {
       if (detailsFutures.isNotEmpty) {
         services.addAll((await Future.wait(detailsFutures))
             .whereType<ServiceMovieDetailsModel>());
+      }
+
+      // Cross-service enrichment: home/profile/history entries may only carry the
+      // one service that returned the title in its limited catalog slice. Search
+      // missing enabled services by exact normalized title so every source is shown.
+      final refEntry =
+          effectiveServices.isNotEmpty ? effectiveServices.first : null;
+      final targetTitle = services.isNotEmpty
+          ? services.first.title.trim()
+          : (refEntry?.title.trim() ?? '');
+      final targetNorm = MergeService.normalizeTitle(targetTitle);
+      final targetIsSeries = services.isNotEmpty
+          ? services.any((s) => s.isSeries)
+          : (refEntry != null && _looksLikeSeries(refEntry));
+      if (targetNorm.isNotEmpty && targetTitle.isNotEmpty) {
+        final presentServices = {
+          ...services.map((s) => s.service),
+          ...ekinoMovieEntries.map((s) => s.service),
+        };
+        final missingEntries = _searchRepositories.entries.where((entry) {
+          final svc = entry.key;
+          if (svc.isRetired || svc.isExtraSource) return false;
+          if (presentServices.contains(svc)) return false;
+          if (!settingsService.isServiceEnabled(svc)) return false;
+          return _authRepositories[svc]?.getAccount() != null;
+        }).toList();
+
+        if (missingEntries.isNotEmpty) {
+          final matchFutures = missingEntries.map((entry) async {
+            final svc = entry.key;
+            try {
+              final results = await entry.value
+                  .searchMovies(targetTitle)
+                  .timeout(const Duration(seconds: 4), onTimeout: () => []);
+              final match = results.cast<ServiceMovieModel?>().firstWhere(
+                    (m) =>
+                        m != null &&
+                        !settingsService.isUrlLinkless(m.url) &&
+                        MergeService.normalizeTitle(m.title) == targetNorm &&
+                        _looksLikeSeries(m) == targetIsSeries,
+                    orElse: () => null,
+                  );
+              return match;
+            } catch (e) {
+              debugPrint('Cross-service search error ($svc): $e');
+              return null;
+            }
+          }).toList();
+
+          final matches = (await Future.wait(matchFutures))
+              .whereType<ServiceMovieModel>()
+              .toList();
+
+          final extraDetailsFutures = <Future<ServiceMovieDetailsModel?>>[];
+          final extraEkinoMovies = <ServiceMovieModel>[];
+          for (final match in matches) {
+            if (match.service == SupportedService.ekino &&
+                !match.url.toLowerCase().contains('/serie/')) {
+              extraEkinoMovies.add(match);
+              continue;
+            }
+            final repo = _movieRepositories[match.service];
+            if (repo == null) continue;
+            extraDetailsFutures.add(() async {
+              try {
+                final details = await repo
+                    .getMovieDetails(match.url)
+                    .timeout(const Duration(seconds: 6));
+                final fixedTitle = (details.title.trim().isEmpty ||
+                        details.title.trim() == 'Brak tytułu')
+                    ? match.title
+                    : details.title;
+                final fixedImg = details.imageUrl.trim().isEmpty
+                    ? match.imageUrl
+                    : details.imageUrl;
+                return details.copyWith(title: fixedTitle, imageUrl: fixedImg);
+              } catch (e) {
+                debugPrint(
+                    'Error loading cross-service details (${match.service}): $e');
+                return null;
+              }
+            }());
+          }
+          if (extraDetailsFutures.isNotEmpty) {
+            services.addAll((await Future.wait(extraDetailsFutures))
+                .whereType<ServiceMovieDetailsModel>());
+          }
+          if (extraEkinoMovies.isNotEmpty) {
+            ekinoMovieEntries.addAll(extraEkinoMovies);
+            _pendingEkinoEntries = ekinoMovieEntries;
+          }
+        }
       }
 
       // Load Ekino if there were no other services or if primary services returned no videoUrls

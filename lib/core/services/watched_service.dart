@@ -628,6 +628,34 @@ class WatchedService {
               (s) => seasonNumber != null && s.number != seasonNumber)
           ..sort((a, b) => a.number.compareTo(b.number));
 
+        final maxTargetSeason = targetSeasons
+            .map((s) => s.number)
+            .fold<int>(-1, (a, b) => b > a ? b : a);
+        final maxTargetEpInMaxSeason = targetSeasons
+            .where((s) => s.number == maxTargetSeason)
+            .expand((s) => s.episodes)
+            .map((e) => e.number)
+            .fold<int>(-1, (a, b) => b > a ? b : a);
+
+        DateTime? laterAnchor;
+        for (final prev in existingByUrl.values) {
+          final ps = prev.season.number;
+          final pe = prev.watchedEpisode.episode.number;
+          final isAfterTarget = ps > maxTargetSeason ||
+              (ps == maxTargetSeason && pe > maxTargetEpInMaxSeason);
+          if (isAfterTarget && prev.watchedEpisode.watchedTime > 0) {
+            final ts = prev.watchedEpisode.watchedAt ?? existing?.watchedAt;
+            if (ts != null && (laterAnchor == null || ts.isBefore(laterAnchor))) {
+              laterAnchor = ts;
+            }
+          }
+        }
+
+        final bool preserveLaterProgress = laterAnchor != null;
+        final baseTime = preserveLaterProgress
+            ? laterAnchor.subtract(const Duration(minutes: 1))
+            : now;
+
         int epOffset = 0;
         for (final season in targetSeasons) {
           final minimalSeason =
@@ -654,7 +682,9 @@ class WatchedService {
                   watchedEpisode: WatchedEpisodeModel(
                     episode: cleanEp,
                     watchedTime: dur,
-                    watchedAt: now.add(Duration(milliseconds: epOffset++)),
+                    watchedAt: preserveLaterProgress
+                        ? baseTime.subtract(Duration(milliseconds: 10000 - epOffset++))
+                        : baseTime.add(Duration(milliseconds: epOffset++)),
                   ),
                 ),
               );
@@ -665,10 +695,13 @@ class WatchedService {
         final lastTime = allEpisodes.isNotEmpty
             ? allEpisodes.last.watchedEpisode.watchedTime
             : fallbackDur;
+        final movieWatchedAt = (preserveLaterProgress && existing != null)
+            ? existing.watchedAt
+            : now.add(Duration(milliseconds: epOffset));
         final watchedMovie = WatchedMovieModel(
           movie: cleanMovie,
           watchedTime: lastTime,
-          watchedAt: now.add(Duration(milliseconds: epOffset)),
+          watchedAt: movieWatchedAt,
           episodes: allEpisodes,
         );
         final existingKey = getKeyByMovie(cleanMovie);
@@ -993,6 +1026,10 @@ class WatchedService {
         lastEp != null ? lastEp.watchedEpisode.watchedTime : watched.watchedTime;
     if (watchedSec <= 0) return 0.0;
     final int denom = getProgressDenom(watched.movie, watched);
+    final isDone = lastEp != null
+        ? isEpisodeCompleted(watched.movie, lastEp)
+        : _isCompletedSeconds(watchedSec, denom);
+    if (isDone) return 1.0;
     return (watchedSec / denom).clamp(minClamp, maxClamp);
   }
 
@@ -1054,7 +1091,7 @@ class WatchedService {
     return (
       seasonNumber: lastEp.season.number,
       episodeNumber: lastEp.watchedEpisode.episode.number,
-      progress: getProgress(watched, minClamp: minClamp, maxClamp: maxClamp),
+      progress: 1.0,
     );
   }
 

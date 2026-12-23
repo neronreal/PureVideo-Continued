@@ -242,6 +242,21 @@ class DocchiMovieRepository implements MovieRepository {
     return results;
   }
 
+  static String _cleanDescription(dynamic raw) {
+    var text = (raw ?? '').toString().replaceAll('\r\n', '\n').trim();
+    if (text.isEmpty) return '';
+    text = text.replaceAll(
+      RegExp(r'\s*\((?:Source|Źródło):[^)]*\)\s*$', caseSensitive: false),
+      '',
+    );
+    text = text.replaceAll(
+      RegExp(r'\s*\[Written by[^\]]*\]\s*$', caseSensitive: false),
+      '',
+    );
+    text = text.replaceAll(RegExp(r'\n{3,}'), '\n\n');
+    return text.trim();
+  }
+
   @override
   Future<ServiceMovieDetailsModel> getMovieDetails(String url) async {
     final cached = _detailsCache[url];
@@ -267,7 +282,7 @@ class DocchiMovieRepository implements MovieRepository {
 
     if (seriesData is Map) {
       title = _pickDisplayTitle(seriesData);
-      description = (seriesData['description'] ?? '').toString().trim();
+      description = _cleanDescription(seriesData['description']);
       imageUrl = _normalizeCover(seriesData['cover']);
       totalEpisodes =
           int.tryParse((seriesData['episodes'] ?? '').toString()) ?? 0;

@@ -42,7 +42,10 @@ List<ProfileLibraryEntry> buildProfileLibrary({
       continue;
     }
     final explicitStatus = settingsService.getExplicitWatchStatus(movie);
-    final status = explicitStatus ?? WatchStatus.watching;
+    final isAutoCompletedMovie =
+        !watched.movie.isSeries && watchedService.isMovieCompleted(watched);
+    final status = explicitStatus ??
+        (isAutoCompletedMovie ? WatchStatus.completed : WatchStatus.watching);
     final completedAny = watchedService.hasAtLeastOneCompleted(watched);
     final autoWatching = watchedService.hasAutoWatchingStatus(watched);
     if (!completedAny &&

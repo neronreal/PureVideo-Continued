@@ -142,26 +142,36 @@ class MoviesBloc extends Bloc<MoviesEvent, MoviesState> {
       if (loggedServiceEntries.isNotEmpty) {
         final movieFutures = loggedServiceEntries.map((entry) async {
           try {
-            return await entry.value
+            final list = await entry.value
                 .getMovies()
                 .timeout(const Duration(seconds: 65));
+            return MapEntry(entry.key, list);
           } catch (e) {
             debugPrint('Failed to load movies from ${entry.key}: $e');
             loadErrors.add('${entry.key.displayName}: $e');
-            return <ServiceMovieModel>[];
+            return MapEntry(entry.key, <ServiceMovieModel>[]);
           }
         }).toList();
 
         final results = await Future.wait(
           movieFutures,
           eagerError: false,
-        ).then((res) => res.whereType<List<ServiceMovieModel>>().toList());
+        );
 
-        final hasAnyFresh = results.any((list) => list.isNotEmpty);
+        final hasAnyFresh = results.any((entry) => entry.value.isNotEmpty);
         if (hasAnyFresh) {
           final freshMerged = <MovieModel>[];
-          for (final movieList in results) {
-            final cleanList = movieList
+          for (final entry in results) {
+            List<ServiceMovieModel> listToUse = entry.value;
+            // Keep cached entries for any service that temporarily failed or timed out
+            // (e.g. Docchi API hiccups) so its rows don't vanish and reappear 10s later.
+            if (listToUse.isEmpty && cached.isNotEmpty) {
+              listToUse = cached
+                  .expand((m) => m.services)
+                  .where((s) => s.service == entry.key)
+                  .toList();
+            }
+            final cleanList = listToUse
                 .where((s) => !_settingsService.isUrlLinkless(s.url))
                 .toList();
             await merge.addFromServiceTemp(cleanList, freshMerged);

@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:purevideo/core/services/media_service.dart';
 import 'package:purevideo/core/services/extra_sources_service.dart';
 import 'package:purevideo/core/services/app_update_service.dart';
+import 'package:purevideo/core/services/poster_cache_service.dart';
 import 'package:purevideo/core/services/settings_service.dart';
 import 'package:purevideo/core/services/watched_service.dart';
 import 'package:purevideo/core/utils/device_utils.dart';
@@ -53,6 +54,7 @@ void main() async {
   } catch (e) {
     debugPrint('FastCachedImageConfig init error: $e');
   }
+  await PosterCacheService.instance.init();
 
   try {
     MediaKit.ensureInitialized();

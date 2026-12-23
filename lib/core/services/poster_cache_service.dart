@@ -54,17 +54,31 @@ class PosterCacheService {
     if (_cacheDir != null) return Future.value(_cacheDir);
     return _cacheDirFuture ??= () async {
       try {
-        final tmp = await getTemporaryDirectory();
-        final dir = Directory('${tmp.path}/pv_posters_v2');
+        final supportDir = await getApplicationSupportDirectory();
+        final dir = Directory('${supportDir.path}/pv_posters_v2');
         if (!await dir.exists()) {
           await dir.create(recursive: true);
         }
         _cacheDir = dir;
         return dir;
       } catch (_) {
-        return null;
+        try {
+          final tmp = await getTemporaryDirectory();
+          final dir = Directory('${tmp.path}/pv_posters_v2');
+          if (!await dir.exists()) {
+            await dir.create(recursive: true);
+          }
+          _cacheDir = dir;
+          return dir;
+        } catch (_) {
+          return null;
+        }
       }
     }();
+  }
+
+  Future<void> init() async {
+    await _getCacheDir();
   }
 
   static String _hashUrl(String url) {
@@ -131,6 +145,24 @@ class PosterCacheService {
     }
   }
 
+  Uint8List? _tryReadDiskSync(String url) {
+    final dir = _cacheDir;
+    if (dir == null || url.isEmpty) return null;
+    try {
+      final file = File('${dir.path}/${_hashUrl(url)}.bin');
+      if (!file.existsSync()) return null;
+      final bytes = file.readAsBytesSync();
+      if (!isValidImageBytes(bytes)) {
+        file.deleteSync();
+        return null;
+      }
+      _putMemory(url, bytes);
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Uint8List? getCachedSync(
     String primaryUrl, {
     List<PosterCandidate> fallbacks = const [],
@@ -141,6 +173,8 @@ class PosterCacheService {
         _memoryCache[primaryUrl] = hit;
         return hit;
       }
+      final diskHit = _tryReadDiskSync(primaryUrl);
+      if (diskHit != null) return diskHit;
     }
     for (final fb in fallbacks) {
       if (fb.url.isEmpty) continue;
@@ -148,6 +182,11 @@ class PosterCacheService {
       if (hit != null) {
         _memoryCache[fb.url] = hit;
         return hit;
+      }
+      final diskHit = _tryReadDiskSync(fb.url);
+      if (diskHit != null) {
+        if (primaryUrl.isNotEmpty) _putMemory(primaryUrl, diskHit);
+        return diskHit;
       }
     }
     return null;
