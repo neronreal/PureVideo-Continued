@@ -127,7 +127,7 @@ class SettingsService {
 
   void setCachedHomeMovies(List<MovieModel> movies) {
     try {
-      final encoded = jsonEncode(movies.take(180)
+      final encoded = jsonEncode(movies.take(1000)
           .map((m) => {
                 'services': m.services
                     

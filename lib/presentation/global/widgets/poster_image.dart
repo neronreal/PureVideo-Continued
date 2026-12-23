@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -56,14 +57,52 @@ class PosterImage extends StatefulWidget {
     return u;
   }
 
+  static ImageProvider providerFor(
+    String cleanUrl,
+    Uint8List bytes, {
+    int decodeWidth = 280,
+  }) =>
+      _PosterImageState.getOrCreateProvider(
+        '$cleanUrl|$decodeWidth',
+        bytes,
+        decodeWidth,
+      );
+
   @override
   State<PosterImage> createState() => _PosterImageState();
 }
 
 class _PosterImageState extends State<PosterImage> {
+  static final LinkedHashMap<String, ImageProvider> _providerCache =
+      LinkedHashMap();
+  static const int _maxProviderCache = 400;
+
   Uint8List? _bytes;
+  ImageProvider? _provider;
   bool _failed = false;
   int _loadEpoch = 0;
+
+  static ImageProvider getOrCreateProvider(
+    String key,
+    Uint8List bytes,
+    int decodeWidth,
+  ) {
+    final existing = _providerCache.remove(key);
+    if (existing != null) {
+      _providerCache[key] = existing;
+      return existing;
+    }
+    final provider = ResizeImage.resizeIfNeeded(
+      decodeWidth,
+      null,
+      MemoryImage(bytes),
+    );
+    _providerCache[key] = provider;
+    while (_providerCache.length > _maxProviderCache) {
+      _providerCache.remove(_providerCache.keys.first);
+    }
+    return provider;
+  }
 
   bool get _isSmallCard => widget.decodeWidth <= 420;
 
@@ -90,15 +129,20 @@ class _PosterImageState extends State<PosterImage> {
       return;
     }
 
+    final cacheKey = '$cleanUrl|${widget.decodeWidth}';
+    final cachedProvider = _providerCache[cacheKey];
     final memHit = PosterCacheService.instance
         .getCachedSync(cleanUrl, fallbacks: fallbacks);
     if (memHit != null) {
       _bytes = memHit;
+      _provider = cachedProvider ??
+          getOrCreateProvider(cacheKey, memHit, widget.decodeWidth);
       _failed = false;
       return;
     }
 
     _bytes = null;
+    _provider = null;
     _failed = false;
 
     PosterCacheService.instance
@@ -112,6 +156,7 @@ class _PosterImageState extends State<PosterImage> {
       setState(() {
         if (data != null) {
           _bytes = data;
+          _provider = getOrCreateProvider(cacheKey, data, widget.decodeWidth);
           _failed = false;
         } else {
           _failed = true;
@@ -179,11 +224,12 @@ class _PosterImageState extends State<PosterImage> {
     if (bytes == null) {
       return Container(color: const Color(0xFF1A1A1A));
     }
-    final provider = ResizeImage.resizeIfNeeded(
-      widget.decodeWidth,
-      null,
-      MemoryImage(bytes),
-    );
+    final provider = _provider ??
+        ResizeImage.resizeIfNeeded(
+          widget.decodeWidth,
+          null,
+          MemoryImage(bytes),
+        );
     return RepaintBoundary(
       child: Image(
         image: provider,

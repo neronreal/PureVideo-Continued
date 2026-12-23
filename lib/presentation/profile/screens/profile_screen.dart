@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:purevideo/core/services/backup_service.dart';
+import 'package:purevideo/core/services/poster_cache_service.dart';
 import 'package:purevideo/core/services/settings_service.dart';
 import 'package:purevideo/core/services/watched_service.dart';
 import 'package:purevideo/core/utils/device_utils.dart';
@@ -36,6 +37,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   bool _pickingAvatar = false;
   bool _backupBusy = false;
+  bool _postersPrefetched = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _prefetchProfilePosters());
+  }
+
+  void _prefetchProfilePosters() {
+    if (_postersPrefetched || !mounted) return;
+    _postersPrefetched = true;
+    final seen = <String>{};
+    final movies = <MovieModel>[
+      ...buildProfileLibrary(
+        allWatched: _watchedService.getAll(),
+        settingsService: _settingsService,
+        watchedService: _watchedService,
+      ).map((e) => e.movie),
+      ..._settingsService.getMyList(),
+      ..._settingsService.getFavorites(),
+    ];
+    for (final m in movies) {
+      final cleanUrl = PosterImage.normalizeUrl(m.imageUrl, smallCard: true);
+      if (cleanUrl.isEmpty || !seen.add(cleanUrl)) continue;
+      final fallbacks = m.fallbackPosterCandidates
+          .map((c) => PosterCandidate(
+                url: PosterImage.normalizeUrl(c.url, smallCard: true),
+                headers: c.headers,
+              ))
+          .where((c) => c.url.isNotEmpty)
+          .toList();
+      PosterCacheService.instance
+          .loadPoster(cleanUrl, headers: m.imageHeaders, fallbacks: fallbacks)
+          .then((bytes) {
+        if (bytes == null || !mounted) return;
+        final provider = PosterImage.providerFor(cleanUrl, bytes);
+        precacheImage(provider, context).catchError((_) {});
+      });
+    }
+  }
 
   String _pl(int n, String one, String few, String many) {
     if (n == 1) return '$n $one';
