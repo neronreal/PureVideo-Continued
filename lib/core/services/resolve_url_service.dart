@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
+import 'package:pointycastle/export.dart' as pc;
 import 'package:purevideo/core/services/webview_service.dart';
 import 'package:purevideo/core/utils/global_context.dart';
 import 'package:purevideo/data/models/link_model.dart';
@@ -19,6 +20,8 @@ class ResolveUrlService {
   final String serverUrl = 'http://localhost:8080';
   final Map<String, ({DateTime time, List<VideoSource> sources})> _resolveCache =
       {};
+  final Map<String, ({Map<String, dynamic> fp, DateTime expiresAt})>
+      _byseFpCache = {};
 
   // --- Pure-Dart AES-256-CTR (for AES-256-GCM payload decryption in Byse/mfw09) ---
   static const List<int> _aesSbox = [
@@ -591,12 +594,174 @@ class ResolveUrlService {
     }
   }
 
+  static String _b64UrlNoPad(Uint8List bytes) =>
+      base64UrlEncode(bytes).replaceAll('=', '');
+
+  static String _sha256B64Url(String input) {
+    final digest = pc.SHA256Digest().process(
+      Uint8List.fromList(utf8.encode(input)),
+    );
+    return _b64UrlNoPad(digest);
+  }
+
+  static Uint8List _bigIntToFixedBytes(BigInt value, int length) {
+    final out = Uint8List(length);
+    var v = value;
+    for (int i = length - 1; i >= 0; i--) {
+      out[i] = (v & BigInt.from(0xff)).toInt();
+      v >>= 8;
+    }
+    return out;
+  }
+
+  Future<Map<String, dynamic>?> _getByseFingerprint(
+    String origin,
+    Map<String, String> apiHeaders, {
+    bool forceRefresh = false,
+  }) async {
+    final cached = _byseFpCache[origin];
+    if (!forceRefresh &&
+        cached != null &&
+        DateTime.now().isBefore(cached.expiresAt)) {
+      return cached.fp;
+    }
+    try {
+      final chResp = await _extDio.post<String>(
+        '$origin/api/videos/access/challenge',
+        data: '{}',
+        options: Options(headers: apiHeaders),
+      );
+      if (chResp.data == null || chResp.data!.isEmpty) return null;
+      final chJson = jsonDecode(chResp.data!) as Map<String, dynamic>;
+      final challengeId = (chJson['challenge_id'] ?? '').toString();
+      final nonce = (chJson['nonce'] ?? '').toString();
+      if (challengeId.isEmpty || nonce.isEmpty) return null;
+
+      final rng = Random.secure();
+      final seed = Uint8List.fromList(List.generate(32, (_) => rng.nextInt(256)));
+      final fortuna = pc.FortunaRandom()..seed(pc.KeyParameter(seed));
+      final domain = pc.ECDomainParameters('prime256v1');
+      final keyGen = pc.ECKeyGenerator()
+        ..init(
+          pc.ParametersWithRandom(pc.ECKeyGeneratorParameters(domain), fortuna),
+        );
+      final pair = keyGen.generateKeyPair();
+      final pubKey = pair.publicKey as pc.ECPublicKey;
+      final privKey = pair.privateKey as pc.ECPrivateKey;
+
+      final q = pubKey.Q!;
+      final pubX = _bigIntToFixedBytes(q.x!.toBigInteger()!, 32);
+      final pubY = _bigIntToFixedBytes(q.y!.toBigInteger()!, 32);
+      final publicJwk = <String, dynamic>{
+        'kty': 'EC',
+        'crv': 'P-256',
+        'x': _b64UrlNoPad(pubX),
+        'y': _b64UrlNoPad(pubY),
+      };
+
+      final signer = pc.ECDSASigner(
+        pc.SHA256Digest(),
+        pc.HMac(pc.SHA256Digest(), 64),
+      )..init(true, pc.PrivateKeyParameter<pc.ECPrivateKey>(privKey));
+      final ecSig = signer.generateSignature(
+        Uint8List.fromList(utf8.encode(nonce)),
+      ) as pc.ECSignature;
+      final sigBytes = Uint8List(64);
+      sigBytes.setRange(0, 32, _bigIntToFixedBytes(ecSig.r, 32));
+      sigBytes.setRange(32, 64, _bigIntToFixedBytes(ecSig.s, 32));
+      final signature = _b64UrlNoPad(sigBytes);
+
+      final ua = apiHeaders['User-Agent'] ?? WebViewService.cleanUserAgent;
+      final chromeMatch = RegExp(r'Chrome/(\d+)').firstMatch(ua);
+      final major = chromeMatch?.group(1) ?? '131';
+      final fullVer = '$major.0.0.0';
+
+      final client = <String, dynamic>{
+        'user_agent': ua,
+        'architecture': 'arm',
+        'bitness': '64',
+        'platform': 'Android',
+        'platform_version': '14.0.0',
+        'model': 'Pixel 7',
+        'ua_full_version': fullVer,
+        'brand_full_versions': [
+          {'brand': 'Google Chrome', 'version': fullVer},
+          {'brand': 'Chromium', 'version': fullVer},
+          {'brand': 'Not_A Brand', 'version': '24.0.0.0'},
+        ],
+        'pixel_ratio': 2.75,
+        'screen_width': 393,
+        'screen_height': 873,
+        'color_depth': 24,
+        'languages': const ['pl-PL', 'pl', 'en-US', 'en'],
+        'timezone': 'Europe/Warsaw',
+        'hardware_concurrency': 8,
+        'device_memory': 8,
+        'touch_points': 5,
+        'webgl_vendor': 'Google Inc. (ARM)',
+        'webgl_renderer': 'ANGLE (ARM, Mali-G78, OpenGL ES 3.2)',
+        'canvas_hash': _sha256B64Url('canvas-$origin'),
+        'audio_hash': _sha256B64Url('audio-$origin'),
+        'webgl_params_hash': _sha256B64Url('webgl-$origin'),
+        'fonts_hash': _sha256B64Url('fonts-$origin'),
+        'codecs_hash': _sha256B64Url('codecs-$origin'),
+        'media_devices': 'ai1ao1vi2',
+        'pointer_type': 'coarse,touch',
+        'extra': {
+          'vendor': 'Google Inc.',
+          'appVersion': ua.startsWith('Mozilla/') ? ua.substring(8) : ua,
+        },
+      };
+
+      final attResp = await _extDio.post<String>(
+        '$origin/api/videos/access/attest',
+        data: jsonEncode({
+          'viewer_id': '',
+          'device_id': '',
+          'challenge_id': challengeId,
+          'nonce': nonce,
+          'signature': signature,
+          'public_key': publicJwk,
+          'client': client,
+          'storage': const <String, dynamic>{},
+          'attributes': const {'entropy': 'high'},
+        }),
+        options: Options(headers: apiHeaders),
+      );
+      if (attResp.data == null || attResp.data!.isEmpty) return null;
+      final attJson = jsonDecode(attResp.data!) as Map<String, dynamic>;
+      final token = (attJson['token'] ?? '').toString();
+      final viewerId = (attJson['viewer_id'] ?? '').toString();
+      final deviceId = (attJson['device_id'] ?? '').toString();
+      final confidence = (attJson['confidence'] as num?)?.toDouble() ?? 0.55;
+      if (token.isEmpty) return null;
+
+      final fp = <String, dynamic>{
+        'token': token,
+        'viewer_id': viewerId,
+        'device_id': deviceId,
+        'confidence': confidence,
+      };
+      final rawExp = (attJson['expires_at'] ?? '').toString();
+      final parsedExp = DateTime.tryParse(rawExp)?.toLocal();
+      final expiresAt = parsedExp != null
+          ? parsedExp.subtract(const Duration(seconds: 60))
+          : DateTime.now().add(const Duration(minutes: 10));
+      _byseFpCache[origin] = (fp: fp, expiresAt: expiresAt);
+      return fp;
+    } catch (e) {
+      debugPrint('Byse attest error ($origin): $e');
+      return null;
+    }
+  }
+
   Future<List<VideoSource>> _resolveByseInDart(
     HostLink link,
     String currentUrl,
     String origin,
     Map<String, String> baseHeaders, {
     Duration powTimeout = const Duration(seconds: 16),
+    bool allowRetry = true,
   }) async {
     try {
       final codeMatch =
@@ -604,6 +769,9 @@ class ResolveUrlService {
       if (codeMatch == null) return const [];
       final code = codeMatch.group(1)!;
       final isMfw09 = currentUrl.toLowerCase().contains('mfw09.');
+      final ua = baseHeaders['User-Agent'] ?? WebViewService.cleanUserAgent;
+      final chromeMatch = RegExp(r'Chrome/(\d+)').firstMatch(ua);
+      final major = chromeMatch?.group(1) ?? '131';
       final apiHeaders = <String, String>{
         ...baseHeaders,
         'Referer': currentUrl,
@@ -613,16 +781,26 @@ class ResolveUrlService {
         'Sec-Fetch-Site': 'same-origin',
         'Sec-Fetch-Mode': 'cors',
         'Sec-Fetch-Dest': 'empty',
+        'sec-ch-ua':
+            '"Google Chrome";v="$major", "Chromium";v="$major", "Not_A Brand";v="24"',
+        'sec-ch-ua-mobile': '?1',
+        'sec-ch-ua-platform': '"Android"',
         if (isMfw09) 'X-Embed-Origin': 'play.ekino.link',
         if (isMfw09) 'X-Embed-Referer': 'https://play.ekino.link/',
         if (isMfw09) 'X-Embed-Parent': 'https://play.ekino.link/',
       };
 
+      final usedCachedFp = _byseFpCache.containsKey(origin);
+      final fingerprint = await _getByseFingerprint(origin, apiHeaders);
+      final fpBody = fingerprint != null
+          ? <String, dynamic>{'fingerprint': fingerprint}
+          : const <String, dynamic>{};
+
       String? captchaToken;
       try {
         final capResp = await _extDio.post<String>(
           '$origin/api/videos/$code/embed/captcha',
-          data: '{}',
+          data: jsonEncode(fpBody),
           options: Options(headers: apiHeaders),
         );
         if (capResp.data != null && capResp.data!.isNotEmpty) {
@@ -646,6 +824,7 @@ class ResolveUrlService {
               data: jsonEncode({
                 'pow_token': powToken,
                 'solution': solution,
+                if (fingerprint != null) 'fingerprint': fingerprint,
               }),
               options: Options(headers: apiHeaders),
             );
@@ -665,17 +844,35 @@ class ResolveUrlService {
       };
       final pbResp = await _extDio.post<String>(
         '$origin/api/videos/$code/embed/playback',
-        data: jsonEncode({
-          'fingerprint': {
-            'token': 'a',
-            'viewer_id': 'b',
-            'device_id': 'c',
-            'confidence': 1,
-          }
-        }),
-        options: Options(headers: pbHeaders),
+        data: jsonEncode(fpBody),
+        options: Options(
+          headers: pbHeaders,
+          validateStatus: (s) => s != null && s < 500,
+        ),
       );
-      if (pbResp.data == null || pbResp.data!.isEmpty) return const [];
+      if (pbResp.statusCode == 403 && usedCachedFp && allowRetry) {
+        _byseFpCache.remove(origin);
+        final freshFp = await _getByseFingerprint(
+          origin,
+          apiHeaders,
+          forceRefresh: true,
+        );
+        if (freshFp != null) {
+          return _resolveByseInDart(
+            link,
+            currentUrl,
+            origin,
+            baseHeaders,
+            powTimeout: powTimeout,
+            allowRetry: false,
+          );
+        }
+      }
+      if (pbResp.statusCode != 200 ||
+          pbResp.data == null ||
+          pbResp.data!.isEmpty) {
+        return const [];
+      }
       final pbRoot = jsonDecode(pbResp.data!) as Map<String, dynamic>;
       final pb = pbRoot['playback'];
       if (pb is! Map<String, dynamic>) return const [];
