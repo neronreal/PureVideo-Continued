@@ -663,21 +663,46 @@ class ResolveUrlService {
         if (captchaToken != null && captchaToken.isNotEmpty)
           'X-Captcha-Token': captchaToken,
       };
-      final pbResp = await _extDio.post<String>(
-        '$origin/api/videos/$code/embed/playback',
-        data: jsonEncode({
-          'fingerprint': {
-            'token': 'a',
-            'viewer_id': 'b',
-            'device_id': 'c',
-            'confidence': 1,
+      Map<String, dynamic>? pbRoot;
+      try {
+        final pbResp = await _extDio.post<String>(
+          '$origin/api/videos/$code/embed/playback',
+          data: jsonEncode({
+            'fingerprint': {
+              'token': 'a',
+              'viewer_id': 'b',
+              'device_id': 'c',
+              'confidence': 1,
+            }
+          }),
+          options: Options(
+            headers: pbHeaders,
+            validateStatus: (s) => s != null && s < 500,
+          ),
+        );
+        if (pbResp.statusCode == 200 &&
+            pbResp.data != null &&
+            pbResp.data!.isNotEmpty) {
+          final parsed = jsonDecode(pbResp.data!);
+          if (parsed is Map<String, dynamic> && parsed['playback'] is Map) {
+            pbRoot = parsed;
           }
-        }),
-        options: Options(headers: pbHeaders),
-      );
-      if (pbResp.data == null || pbResp.data!.isEmpty) return const [];
-      final pbRoot = jsonDecode(pbResp.data!) as Map<String, dynamic>;
-      final pb = pbRoot['playback'];
+        } else {
+          debugPrint(
+            'Byse Dart playback returned ${pbResp.statusCode}, trying headless WebView',
+          );
+        }
+      } catch (e) {
+        debugPrint('Byse Dart playback error: $e, trying headless WebView');
+      }
+
+      if (pbRoot == null || pbRoot['playback'] is! Map<String, dynamic>) {
+        pbRoot = await getIt<WebViewService>().captureBysePlayback(
+          currentUrl,
+          timeoutSeconds: 22,
+        );
+      }
+      final pb = pbRoot?['playback'];
       if (pb is! Map<String, dynamic>) return const [];
 
       final version = int.tryParse((pb['version'] ?? '1').toString()) ?? 1;
@@ -3130,8 +3155,8 @@ class ResolveUrlService {
         ? const Duration(seconds: 5)
         : const Duration(seconds: 16);
     final initialByseCallTimeout = hasFastHosts
-        ? const Duration(seconds: 7)
-        : const Duration(seconds: 20);
+        ? const Duration(seconds: 10)
+        : const Duration(seconds: 26);
 
     int byseCount = 0;
     HostLink? timedOutFirstByse;
@@ -3191,7 +3216,7 @@ class ResolveUrlService {
           allowByse: true,
           bysePowTimeout: const Duration(seconds: 15),
         ).timeout(
-          const Duration(seconds: 19),
+          const Duration(seconds: 26),
           onTimeout: () => const <VideoSource>[],
         );
         if (resolved.isNotEmpty) {

@@ -1,5 +1,6 @@
 import 'package:purevideo/core/utils/safe_cookie.dart';
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io' as io;
 import 'package:collection/collection.dart';
@@ -502,6 +503,117 @@ class WebViewService {
     } catch (e) {
       debugPrint('WebView Vider extract error: $e');
       return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> captureBysePlayback(
+    String embedUrl, {
+    int timeoutSeconds = 22,
+  }) async {
+    await ensureCleanUserAgent();
+    final completer = Completer<Map<String, dynamic>?>();
+    HeadlessInAppWebView? headless;
+
+    final isMfw09 = embedUrl.toLowerCase().contains('mfw09.');
+    final initialReferer =
+        isMfw09 ? 'https://play.ekino.link/' : 'https://bajeczki24.pl/';
+
+    const hookJs = r"""
+      (function() {
+        if (window._pvByseHooked) return;
+        window._pvByseHooked = true;
+        function sendPayload(raw) {
+          if (!raw || window._pvByseSent) return;
+          try {
+            var parsed = JSON.parse(raw);
+            if (!parsed || !parsed.playback) return;
+          } catch (e) { return; }
+          function trySend() {
+            if (window._pvByseSent) return;
+            if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
+              window._pvByseSent = true;
+              window.flutter_inappwebview.callHandler('bysePlayback', raw);
+            } else {
+              setTimeout(trySend, 150);
+            }
+          }
+          trySend();
+        }
+        var origFetch = window.fetch;
+        if (origFetch) {
+          window.fetch = function() {
+            var args = arguments;
+            var url = '';
+            try {
+              url = (typeof args[0] === 'string') ? args[0] : (args[0] && args[0].url ? args[0].url : '');
+            } catch (e) {}
+            return origFetch.apply(this, args).then(function(res) {
+              try {
+                if (url && url.indexOf('/playback') !== -1 && res && res.ok) {
+                  res.clone().text().then(sendPayload).catch(function() {});
+                }
+              } catch (e) {}
+              return res;
+            });
+          };
+        }
+      })();
+    """;
+
+    final timer = Timer(Duration(seconds: timeoutSeconds), () {
+      if (!completer.isCompleted) completer.complete(null);
+    });
+
+    try {
+      headless = HeadlessInAppWebView(
+        initialUrlRequest: URLRequest(
+          url: WebUri(embedUrl),
+          headers: {'Referer': initialReferer},
+        ),
+        initialUserScripts: UnmodifiableListView<UserScript>([
+          UserScript(
+            source: hookJs,
+            injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+          ),
+        ]),
+        initialSettings: InAppWebViewSettings(
+          userAgent: cleanUserAgent,
+          javaScriptEnabled: true,
+          domStorageEnabled: true,
+          databaseEnabled: true,
+          thirdPartyCookiesEnabled: true,
+          mediaPlaybackRequiresUserGesture: true,
+          useShouldOverrideUrlLoading: false,
+          cacheEnabled: true,
+        ),
+        onWebViewCreated: (controller) {
+          controller.addJavaScriptHandler(
+            handlerName: 'bysePlayback',
+            callback: (args) {
+              if (completer.isCompleted) return;
+              if (args.isEmpty || args[0] == null) return;
+              try {
+                final decoded = jsonDecode(args[0].toString());
+                if (decoded is Map<String, dynamic> &&
+                    decoded['playback'] is Map) {
+                  completer.complete(decoded);
+                }
+              } catch (_) {}
+            },
+          );
+        },
+        onReceivedError: (_, __, ___) {},
+      );
+      await headless.run();
+      return await completer.future;
+    } catch (e) {
+      debugPrint('WebView Byse playback capture error: $e');
+      return null;
+    } finally {
+      timer.cancel();
+      try {
+        await headless?.dispose();
+      } catch (_) {}
     }
   }
 
