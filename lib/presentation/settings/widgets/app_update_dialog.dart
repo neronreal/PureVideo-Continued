@@ -239,7 +239,7 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
             autofocus: DeviceUtils.isTv,
             onPressed: _downloading ? null : _startDownloadAndInstall,
             icon: const Icon(Icons.download),
-            label: Text(_downloading ? 'Pobieranie...' : 'Pobierz i aktualizuj'),
+            label: Text(_downloading ? 'Pobieranie...' : 'Pobierz'),
           ),
       ],
     );

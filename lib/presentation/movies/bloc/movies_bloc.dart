@@ -181,14 +181,29 @@ class MoviesBloc extends Bloc<MoviesEvent, MoviesState> {
               _filterForLoggedServices(freshMerged, loggedServices);
 
           if (filteredFresh.isNotEmpty) {
+            final cachedServices = _movies
+                .expand((m) => m.services)
+                .map((s) => s.service)
+                .toSet();
+            final freshServices = filteredFresh
+                .expand((m) => m.services)
+                .map((s) => s.service)
+                .toSet();
+            final hasNewService = freshServices.any((s) => !cachedServices.contains(s));
+            final wasEmpty = _movies.isEmpty;
             final unchanged =
                 state is MoviesLoaded && _areMovieListsEqual(_movies, filteredFresh);
+
+            // Always persist fresh catalog to disk cache for the next launch.
             merge.replaceAll(filteredFresh);
             _movies
               ..clear()
               ..addAll(filteredFresh);
             _settingsService.setCachedHomeMovies(_movies);
-            if (!unchanged) {
+
+            // Avoid jumping/reordering rows while the user is actively scrolling
+            // if all services were already present in cache.
+            if (!unchanged && (wasEmpty || hasNewService || state is! MoviesLoaded)) {
               emit(MoviesLoaded(List<MovieModel>.from(_movies)));
             }
             return;

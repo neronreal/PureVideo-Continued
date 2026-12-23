@@ -200,7 +200,11 @@ class DocchiMovieRepository implements MovieRepository {
         ..sort((a, b) {
           final ya = int.tryParse((a['season_year'] ?? '').toString()) ?? 0;
           final yb = int.tryParse((b['season_year'] ?? '').toString()) ?? 0;
-          return yb.compareTo(ya);
+          final cmp = yb.compareTo(ya);
+          if (cmp != 0) return cmp;
+          return (a['slug'] ?? '')
+              .toString()
+              .compareTo((b['slug'] ?? '').toString());
         });
 
       int movieAdded = 0;
