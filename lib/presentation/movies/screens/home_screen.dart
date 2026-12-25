@@ -142,11 +142,6 @@ class MovieListItem extends StatelessWidget {
                   ),
                 ),
               ),
-              const Positioned(
-                top: 6,
-                left: 6,
-                child: PureVideoPosterBadge(size: 11),
-              ),
               if (topRank != null && topRank! <= 10)
                 Positioned(
                   top: 0,

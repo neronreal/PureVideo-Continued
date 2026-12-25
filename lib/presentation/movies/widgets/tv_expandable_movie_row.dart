@@ -274,11 +274,6 @@ class _TvExpandableMovieRowState extends State<TvExpandableMovieRow> {
                                   ),
                                 ),
                               ),
-                            const Positioned(
-                              top: 8,
-                              left: 8,
-                              child: PureVideoPosterBadge(size: 13),
-                            ),
                             if (item.topRank != null && item.topRank! <= 10)
                               Positioned(
                                 top: 0,

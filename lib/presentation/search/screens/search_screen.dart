@@ -64,11 +64,6 @@ class SearchMovieTile extends StatelessWidget {
                 decodeWidth: 280,
                 title: movie.title,
               ),
-            const Positioned(
-              top: 6,
-              left: 6,
-              child: PureVideoPosterBadge(size: 12),
-            ),
             Positioned(
               left: 0,
               right: 0,
