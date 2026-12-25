@@ -106,7 +106,6 @@ class MovieListItem extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFF1B1B1F),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white.withAlpha(20), width: 0.7),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(10),
@@ -141,11 +140,6 @@ class MovieListItem extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-              const Positioned(
-                top: 6,
-                left: 6,
-                child: PureVideoPosterBadge(size: 11),
               ),
               if (topRank != null && topRank! <= 10)
                 Positioned(
@@ -456,7 +450,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return cats.toList();
   }
 
-  String _pickPrimaryCategory(List<String> cats) {
+  String _pickPrimaryCategory(List<String> cats, MovieModel movie) {
     for (final c in const [
       'Bajki dla dzieci',
       'Anime',
@@ -471,10 +465,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ]) {
       if (cats.contains(c)) return c;
     }
-    for (final c in cats) {
-      if (!_genericCategories.contains(c.toLowerCase())) return c;
-    }
-    return cats.first;
+    return _isSeriesMovie(movie) ? 'Popularne seriale' : 'Popularne filmy';
   }
 
   List<MovieModel> _applyFilter(List<MovieModel> all) {
@@ -539,7 +530,7 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       } else {
         if (!usedKeys.add(key)) continue;
-        final primaryCat = _pickPrimaryCategory(cats);
+        final primaryCat = _pickPrimaryCategory(cats, movie);
         final bucket = rawMap.putIfAbsent(primaryCat, () => []);
         bucket.add(movie);
       }
@@ -563,7 +554,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ordered[priority] = rawMap.remove(priority)!;
       }
     }
-    ordered.addAll(rawMap);
     return ordered;
   }
 
@@ -748,7 +738,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         },
                         child: CustomScrollView(
                           controller: _verticalScrollController,
-                          cacheExtent: 400,
+                          cacheExtent: 200,
                           slivers: [
                             if (!isWide)
                               SliverToBoxAdapter(
@@ -765,10 +755,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                   allCategories,
                                   pool,
                                 ),
-                              ),
-                            if (!isWide)
-                              SliverToBoxAdapter(
-                                child: _buildHeroBanner(context, heroMovie),
                               ),
                             SliverToBoxAdapter(
                               child: _buildContinueWatchingSection(
@@ -794,6 +780,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ),
                               ),
                             SliverList.builder(
+                              addAutomaticKeepAlives: false,
                               itemCount: groupedEntries.length,
                               itemBuilder: (context, rowIdx) {
                                 final entry = groupedEntries[rowIdx];
@@ -962,40 +949,21 @@ class _HomeScreenState extends State<HomeScreen> {
                           }),
                         ),
                       ];
-                      final categoryTab = _buildCapsuleTab(
-                        label: _selectedCategory ?? 'Kategorie',
-                        selected: _selectedCategory != null,
-                        hasDropdown: true,
-                        onTap: () =>
-                            _showCategoryPicker(context, allCategories),
-                      );
                       final isCompactPhone = constraints.maxWidth < 440;
 
-                      return SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (isCompactPhone)
-                              ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minWidth: constraints.maxWidth,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: primaryTabs,
-                                ),
-                              )
-                            else
-                              for (int i = 0; i < primaryTabs.length; i++) ...[
-                                primaryTabs[i],
-                                const SizedBox(width: 4),
-                              ],
-                            SizedBox(width: isCompactPhone ? 6 : 0),
-                            categoryTab,
+                      return Row(
+                        mainAxisSize:
+                            isCompactPhone ? MainAxisSize.max : MainAxisSize.min,
+                        mainAxisAlignment: isCompactPhone
+                            ? MainAxisAlignment.spaceBetween
+                            : MainAxisAlignment.start,
+                        children: [
+                          for (int i = 0; i < primaryTabs.length; i++) ...[
+                            primaryTabs[i],
+                            if (!isCompactPhone && i < primaryTabs.length - 1)
+                              const SizedBox(width: 4),
                           ],
-                        ),
+                        ],
                       );
                     },
                   ),
@@ -1969,176 +1937,174 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Padding(
-              padding: EdgeInsets.fromLTRB(16, 18, 16, 10),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Text(
-                'Kontynuuj oglądanie',
+                'Wznów oglądanie',
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                 ),
               ),
             ),
-            SizedBox(
-              height: 196,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                scrollDirection: Axis.horizontal,
-                itemCount: watchedList.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  final item = watchedList[index];
-                  final movie = MovieModel(
-                    services: item.movie.services
-                        .map((s) => ServiceMovieModel(
-                              service: s.service,
-                              url: s.url,
-                              title: s.title,
-                              imageUrl: s.imageUrl,
-                            ))
-                        .toList(),
-                  );
-                  final target = _watchedService.getResumeTarget(item);
-                  final int watchedSec = item.watchedTime;
-                  final double progress =
-                      target?.progress ?? _watchedService.getProgress(item);
-                  final String subtitle = target != null
-                      ? 'S${target.seasonNumber}:E${target.episodeNumber}'
-                      : '${(watchedSec ~/ 60) > 0 ? (watchedSec ~/ 60) : 1} min';
-                  return SizedBox(
-                    width: 126,
-                    child: TvFocusable(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: () => context.pushNamed(
-                        'movie_details_plain',
-                        extra: movie,
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          color: const Color(0xFF181818),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    PosterImage(
-                                      url: movie.imageUrl,
-                                      headers: movie.imageHeaders,
-                                      fallbacks: movie.fallbackPosterCandidates,
-                                      title: movie.title,
-                                    ),
-                                    Container(color: Colors.black26),
-                                    Positioned(
-                                      top: 4,
-                                      right: 4,
-                                      child: GestureDetector(
-                                        onTap: () {
-                                          _watchedService
-                                              .hideFromContinueWatching(
-                                                  item.movie);
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.all(3),
+            Builder(
+              builder: (context) {
+                final screenW = MediaQuery.sizeOf(context).width;
+                final cardWidth = watchedList.length > 1
+                    ? (screenW - 56.0).clamp(240.0, 380.0)
+                    : (screenW - 32.0).clamp(240.0, 460.0);
+                return SizedBox(
+                  height: 88,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    cacheExtent: 200,
+                    addAutomaticKeepAlives: false,
+                    itemCount: watchedList.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    itemBuilder: (context, index) {
+                      final item = watchedList[index];
+                      final movie = MovieModel(
+                        services: item.movie.services
+                            .map((s) => ServiceMovieModel(
+                                  service: s.service,
+                                  url: s.url,
+                                  title: s.title,
+                                  imageUrl: s.imageUrl,
+                                ))
+                            .toList(),
+                      );
+                      final target = _watchedService.getResumeTarget(item);
+                      final int watchedSec = item.watchedTime;
+                      final double progress =
+                          target?.progress ?? _watchedService.getProgress(item);
+                      final String subtitle = target != null
+                          ? 'S${target.seasonNumber}:E${target.episodeNumber}'
+                          : '${(watchedSec ~/ 60) > 0 ? (watchedSec ~/ 60) : 1} min';
+                      return SizedBox(
+                        width: cardWidth,
+                        child: TvFocusable(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => context.pushNamed(
+                            'movie_details_plain',
+                            extra: movie,
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              color: const Color(0xFF18181C),
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                    child: Row(
+                                      children: [
+                                        AspectRatio(
+                                          aspectRatio: 0.72,
+                                          child: PosterImage(
+                                            url: movie.imageUrl,
+                                            headers: movie.imageHeaders,
+                                            fallbacks:
+                                                movie.fallbackPosterCandidates,
+                                            decodeWidth: 160,
+                                            title: movie.title,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                movie.title,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                subtitle,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Colors.white60,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        GestureDetector(
+                                          onTap: () {
+                                            _watchedService
+                                                .hideFromContinueWatching(
+                                                    item.movie);
+                                          },
+                                          child: const Padding(
+                                            padding: EdgeInsets.all(6),
+                                            child: Icon(
+                                              Icons.close,
+                                              color: Colors.white38,
+                                              size: 16,
+                                            ),
+                                          ),
+                                        ),
+                                        Container(
+                                          width: 34,
+                                          height: 34,
+                                          margin:
+                                              const EdgeInsets.only(right: 12),
                                           decoration: const BoxDecoration(
-                                            color: Colors.black87,
+                                            color: Colors.white,
                                             shape: BoxShape.circle,
                                           ),
                                           child: const Icon(
-                                            Icons.close,
-                                            color: Colors.white70,
-                                            size: 14,
+                                            Icons.play_arrow,
+                                            color: Colors.black,
+                                            size: 20,
                                           ),
                                         ),
-                                      ),
+                                      ],
                                     ),
-                                    Center(
-                                      child: Container(
-                                        width: 42,
-                                        height: 42,
-                                        decoration: BoxDecoration(
-                                          color: Colors.black.withAlpha(170),
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                              color: Colors.white, width: 1.6),
-                                        ),
-                                        child: const Icon(
-                                          Icons.play_arrow,
-                                          color: Colors.white,
-                                          size: 26,
-                                        ),
-                                      ),
-                                    ),
-                                    Positioned(
-                                      left: 6,
-                                      right: 6,
-                                      bottom: 4,
-                                      child: Text(
-                                        item.movie.title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                          shadows: [
-                                            Shadow(
-                                              color: Colors.black,
-                                              blurRadius: 6,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                  LinearProgressIndicator(
+                                    value: progress,
+                                    minHeight: 2.5,
+                                    backgroundColor: Colors.white12,
+                                    valueColor:
+                                        const AlwaysStoppedAnimation<Color>(
+                                            _kNetflixRed),
+                                  ),
+                                ],
                               ),
-                              LinearProgressIndicator(
-                                value: progress,
-                                minHeight: 3.5,
-                                backgroundColor: Colors.white24,
-                                valueColor: const AlwaysStoppedAnimation<Color>(
-                                    _kNetflixRed),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 5),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      subtitle,
-                                      style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const Icon(
-                                      Icons.info_outline,
-                                      color: Colors.white70,
-                                      size: 16,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  );
-                },
-              ),
+                      );
+                    },
+                  ),
+                );
+              },
             ),
           ],
         );
       },
       ),
     );
+  }
+
+  double _homePosterWidth(BuildContext context) {
+    final screenW = MediaQuery.sizeOf(context).width;
+    if (screenW >= 600) return 126.0;
+    return ((screenW - 52.0) / 3.0).clamp(96.0, 126.0);
   }
 
   Widget _buildHorizontalRow(
@@ -2162,25 +2128,35 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-        SizedBox(
-          height: 192,
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            scrollDirection: Axis.horizontal,
-            itemCount: movies.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              final movie = movies[index];
-              String? badge = badgeText;
-              if (badge == null && index % 5 == 0) {
-                badge = 'Ostatnio dodany';
-              }
+        RepaintBoundary(
+          child: Builder(
+            builder: (context) {
+              final cardWidth = _homePosterWidth(context);
+              final rowHeight = (cardWidth * 1.52).roundToDouble();
               return SizedBox(
-                width: 126,
-                child: MovieListItem(
-                  movie: movie,
-                  topRank: showRank ? index + 1 : null,
-                  bottomBadge: badge,
+                height: rowHeight,
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  scrollDirection: Axis.horizontal,
+                  cacheExtent: 180,
+                  addAutomaticKeepAlives: false,
+                  itemCount: movies.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (context, index) {
+                    final movie = movies[index];
+                    String? badge = badgeText;
+                    if (badge == null && index % 5 == 0) {
+                      badge = 'Ostatnio dodany';
+                    }
+                    return SizedBox(
+                      width: cardWidth,
+                      child: MovieListItem(
+                        movie: movie,
+                        topRank: showRank ? index + 1 : null,
+                        bottomBadge: badge,
+                      ),
+                    );
+                  },
                 ),
               );
             },
