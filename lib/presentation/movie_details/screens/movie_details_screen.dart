@@ -2010,11 +2010,17 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
       onPressed: noSources ? null : () => _openPlayer(context, state),
       icon: !state.isLoaded
           ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.2,
-                color: Colors.black,
+              width: 26,
+              height: 26,
+              child: Center(
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: Colors.black,
+                  ),
+                ),
               ),
             )
           : Icon(
@@ -2042,7 +2048,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
         overlayColor: WidgetStatePropertyAll(Colors.black.withAlpha(24)),
         padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(vertical: 12, horizontal: 16)),
-        minimumSize: const WidgetStatePropertyAll(Size(double.infinity, 0)),
+        minimumSize: const WidgetStatePropertyAll(Size(double.infinity, 50)),
         shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
         side: WidgetStateProperty.resolveWith((states) {

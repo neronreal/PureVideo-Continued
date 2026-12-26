@@ -49,7 +49,7 @@ class AccountsScreen extends StatelessWidget {
         .toSet();
     showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: const Color(0xFF141414),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
@@ -478,15 +478,15 @@ class _ServiceStatusSheetState extends State<_ServiceStatusSheet> {
                 final showDisableBtn =
                     isEnabled && !res.loading && (!res.ok || res.slow);
 
-                return Card(
+                return Container(
+                  height: 62,
                   margin: const EdgeInsets.only(bottom: 8),
-                  shape: RoundedRectangleBorder(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1F1F1F),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Container(
-                    height: 62,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
+                  child: Row(
                     children: [
                       Container(
                         width: 10,
@@ -499,6 +499,7 @@ class _ServiceStatusSheetState extends State<_ServiceStatusSheet> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
@@ -537,7 +538,6 @@ class _ServiceStatusSheetState extends State<_ServiceStatusSheet> {
                         ),
                     ],
                   ),
-                ),
                 );
               }),
             ],
