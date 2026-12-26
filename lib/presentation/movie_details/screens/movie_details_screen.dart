@@ -133,15 +133,20 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
   Widget _buildErrorView(BuildContext context, String errorMessage) {
     return Scaffold(
       backgroundColor: Colors.black,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         leading: BackButton(
           color: Colors.white,
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
       body: ErrorView(
-        message: 'Wystąpił błąd: $errorMessage',
+        title: 'Wystąpił błąd',
+        message: errorMessage.toLowerCase().contains('zalogowany')
+            ? 'Zaloguj się do przynajmniej jednego serwisu, aby obejrzeć ten tytuł.'
+            : 'Nie udało się wczytać tego tytułu.\nSprawdź połączenie lub spróbuj ponownie za chwilę.',
         onRetry: () {
           Navigator.of(context).pop();
         },
@@ -1828,6 +1833,22 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                           ),
                         ),
                         const SizedBox(height: 18),
+                      ],
+                    ),
+                  ),
+                ),
+                () {
+                  final actionsBlock = Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      movie.isSeries ? 0 : 12,
+                      16,
+                      movie.isSeries ? 0 : MediaQuery.paddingOf(context).bottom + 16,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
@@ -1839,13 +1860,20 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                                     _settingsService.toggleMyList(movieModel),
                               ),
                             ),
-                            if (!movie.isSeries && directSources.isNotEmpty)
+                            if (!movie.isSeries)
                               Expanded(
                                 child: _buildActionIcon(
                                   icon: Icons.dns_rounded,
-                                  label: 'Linki (${directSources.length})',
-                                  onTap: () => _showMovieLinksBottomSheet(
-                                      context, state),
+                                  iconColor: directSources.isNotEmpty
+                                      ? Colors.white
+                                      : Colors.white38,
+                                  label: directSources.isNotEmpty
+                                      ? 'Linki (${directSources.length})'
+                                      : 'Linki',
+                                  onTap: directSources.isNotEmpty
+                                      ? () => _showMovieLinksBottomSheet(
+                                          context, state)
+                                      : null,
                                 ),
                               ),
                             Expanded(
@@ -1884,8 +1912,14 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                         const Divider(color: Colors.white12, height: 1),
                       ],
                     ),
-                  ),
-                ),
+                  );
+                  return movie.isSeries
+                      ? SliverToBoxAdapter(child: actionsBlock)
+                      : SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: actionsBlock,
+                        );
+                }(),
               ],
               if (state.isSeries && state.seasons.isNotEmpty)
                 ..._buildSeriesSlivers(context, state, isWide),
@@ -1904,30 +1938,35 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
   Widget _buildActionIcon({
     required IconData icon,
     required String label,
-    required VoidCallback onTap,
+    VoidCallback? onTap,
     Color iconColor = Colors.white,
   }) {
+    final child = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: iconColor, size: 24),
+          const SizedBox(height: 5),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: onTap != null ? Colors.white70 : Colors.white38,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (onTap == null) return child;
     return TvFocusable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       focusScale: 1.04,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: iconColor, size: 24),
-            const SizedBox(height: 5),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
+      child: child,
     );
   }
 

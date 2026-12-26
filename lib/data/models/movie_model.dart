@@ -276,7 +276,35 @@ class MovieDetailsModel {
 
   String get title => filmwebInfo?.title ?? services.first.title;
 
-  String get description => filmwebInfo?.plot ?? services.first.description;
+  String get description {
+    final fwPlot = filmwebInfo?.plot.trim() ?? '';
+    if (fwPlot.isNotEmpty) return fwPlot;
+    bool isMissing(String s) {
+      final t = s.trim();
+      return t.isEmpty ||
+          t == 'Brak opisu' ||
+          t == 'Brak opisu dla tego tytułu.';
+    }
+
+    // Prefer non-custom full descriptions over truncated "custom" snippets.
+    for (final s in services) {
+      final d = s.description.trim();
+      if (s.service != SupportedService.custom &&
+          !isMissing(d) &&
+          !d.endsWith('...')) {
+        return d;
+      }
+    }
+    for (final s in services) {
+      final d = s.description.trim();
+      if (!isMissing(d) && !d.endsWith('...')) return d;
+    }
+    for (final s in services) {
+      final d = s.description.trim();
+      if (!isMissing(d)) return d;
+    }
+    return services.first.description;
+  }
 
   String get imageUrl {
     if (filmwebInfo?.posterUrl != null &&

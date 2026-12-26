@@ -255,7 +255,7 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                             _statusFilter = null;
                           }),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         _StatusChip(
                           label: 'Oglądane ($watchingCount)',
                           selected: !_plannedSelected &&
@@ -265,7 +265,7 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                             _statusFilter = WatchStatus.watching;
                           }),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         _StatusChip(
                           label: 'Ukończone ($completedCount)',
                           selected: !_plannedSelected &&
@@ -275,7 +275,7 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                             _statusFilter = WatchStatus.completed;
                           }),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         _StatusChip(
                           label: 'Wstrzymane ($onHoldCount)',
                           selected: !_plannedSelected &&
@@ -285,7 +285,7 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                             _statusFilter = WatchStatus.onHold;
                           }),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         _StatusChip(
                           label: 'Planowane (${plannedInCategory.length})',
                           selected: _plannedSelected,
@@ -400,7 +400,7 @@ class _StatusChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
           color: selected ? kPureVideoRed : const Color(0xFF18181E),
           borderRadius: BorderRadius.circular(999),
@@ -412,7 +412,7 @@ class _StatusChip extends StatelessWidget {
           label,
           style: TextStyle(
             color: selected ? Colors.white : Colors.white70,
-            fontSize: 12.5,
+            fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
