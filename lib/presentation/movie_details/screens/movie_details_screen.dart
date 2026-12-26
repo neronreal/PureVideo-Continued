@@ -1865,9 +1865,11 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                   final actionsBlock = Padding(
                     padding: EdgeInsets.fromLTRB(
                       16,
-                      movie.isSeries ? 0 : 12,
+                      movie.isSeries ? 0 : 8,
                       16,
-                      0,
+                      movie.isSeries
+                          ? 0
+                          : MediaQuery.paddingOf(context).bottom + 14,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -1949,12 +1951,12 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
               ],
               if (state.isSeries && state.seasons.isNotEmpty)
                 ..._buildSeriesSlivers(context, state, isWide),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: MediaQuery.paddingOf(context).bottom +
-                      (movie.isSeries ? 24 : 12),
+              if (movie.isSeries)
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: MediaQuery.paddingOf(context).bottom + 24,
+                  ),
                 ),
-              ),
             ],
           );
         },

@@ -199,6 +199,25 @@ class ObejrzyjtoMovieRepository implements MovieRepository {
     final details =
         (watchPageData['title'] as Map<String, dynamic>?) ?? watchPageData;
 
+    final rawDesc = (details['description'] as String?)?.trim() ?? '';
+    final movieIdForDesc = int.tryParse((details['id'] ?? '').toString());
+    if (movieIdForDesc != null && (rawDesc.isEmpty || rawDesc.endsWith('...'))) {
+      try {
+        final fullResp = await _dio!.get(
+          '/api/v1/titles/$movieIdForDesc',
+          options: Options(headers: {
+            'Referer': 'https://www.obejrzyj.to/',
+          }),
+        );
+        final fullDesc = (fullResp.data?['title']?['description'] as String?)
+                ?.trim() ??
+            '';
+        if (fullDesc.length > rawDesc.length) {
+          details['description'] = fullDesc;
+        }
+      } catch (_) {}
+    }
+
     final combinedVideos = <dynamic>[];
     if (watchPageData['alternative_videos'] is List) {
       combinedVideos.addAll(watchPageData['alternative_videos'] as List);

@@ -44,15 +44,19 @@ class AccountsScreen extends StatelessWidget {
 
   void _showServiceStatusSheet(BuildContext context) {
     final accountsBloc = context.read<AccountsBloc>();
+    final enabledServices = accountsBloc.state.accounts.keys
+        .where((s) => !s.isExtraSource && !s.isRetired)
+        .toSet();
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF141418),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
       builder: (_) => _ServiceStatusSheet(
         services: _activeServices,
+        enabledServices: enabledServices,
         onDisableService: (service) {
           accountsBloc.add(SignOutRequested(service));
         },
@@ -167,6 +171,11 @@ class AccountsScreen extends StatelessWidget {
                         );
                       },
                     ),
+                  ],
+                  if (availableServices.isNotEmpty && visibleAccounts.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    const Divider(color: Colors.white12, height: 1),
+                    const SizedBox(height: 16),
                   ],
                   Builder(
                     builder: (context) {
@@ -286,10 +295,12 @@ class _ServiceCheckResult {
 
 class _ServiceStatusSheet extends StatefulWidget {
   final List<SupportedService> services;
+  final Set<SupportedService> enabledServices;
   final void Function(SupportedService service) onDisableService;
 
   const _ServiceStatusSheet({
     required this.services,
+    required this.enabledServices,
     required this.onDisableService,
   });
 
@@ -321,8 +332,8 @@ class _ServiceStatusSheetState extends State<_ServiceStatusSheet> {
     });
 
     final dio = Dio(BaseOptions(
-      connectTimeout: const Duration(seconds: 6),
-      receiveTimeout: const Duration(seconds: 7),
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 15),
       followRedirects: true,
       validateStatus: (_) => true,
       headers: {
@@ -375,7 +386,9 @@ class _ServiceStatusSheetState extends State<_ServiceStatusSheet> {
         final ms = sw.elapsedMilliseconds;
         final code = resp.statusCode ?? 0;
         final ok = code >= 200 && code < 400;
-        final slow = ok && ms >= 2400;
+        final slowThresholdMs =
+            service == SupportedService.docchi ? 7000 : 2400;
+        final slow = ok && ms >= slowThresholdMs;
         if (!mounted) return;
         setState(() {
           _results[service] = _ServiceCheckResult(
@@ -452,8 +465,10 @@ class _ServiceStatusSheetState extends State<_ServiceStatusSheet> {
               Builder(builder: (context) {
                 final res = _results[service] ??
                     const _ServiceCheckResult(loading: true);
-                final isDisabled = _disabled.contains(service);
-                final Color dotColor = (isDisabled || res.loading)
+                final isDisabledNow = _disabled.contains(service);
+                final isEnabled = !isDisabledNow &&
+                    widget.enabledServices.contains(service);
+                final Color dotColor = (isDisabledNow || res.loading)
                     ? Colors.white38
                     : !res.ok
                         ? const Color(0xFFE50914)
@@ -461,17 +476,17 @@ class _ServiceStatusSheetState extends State<_ServiceStatusSheet> {
                             ? Colors.amberAccent
                             : const Color(0xFF46D369));
                 final showDisableBtn =
-                    !isDisabled && !res.loading && (!res.ok || res.slow);
+                    isEnabled && !res.loading && (!res.ok || res.slow);
 
-                return Container(
+                return Card(
                   margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1F1F25),
+                  shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Row(
+                  child: Container(
+                    height: 62,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
                     children: [
                       Container(
                         width: 10,
@@ -496,7 +511,7 @@ class _ServiceStatusSheetState extends State<_ServiceStatusSheet> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              isDisabled ? 'Wyłączony' : res.statusText,
+                              isDisabledNow ? 'Wyłączony' : res.statusText,
                               style: const TextStyle(
                                 color: Colors.white60,
                                 fontSize: 12,
@@ -509,6 +524,10 @@ class _ServiceStatusSheetState extends State<_ServiceStatusSheet> {
                         TextButton(
                           style: TextButton.styleFrom(
                             foregroundColor: const Color(0xFFE50914),
+                            minimumSize: Size.zero,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           onPressed: () {
                             widget.onDisableService(service);
@@ -518,6 +537,7 @@ class _ServiceStatusSheetState extends State<_ServiceStatusSheet> {
                         ),
                     ],
                   ),
+                ),
                 );
               }),
             ],
