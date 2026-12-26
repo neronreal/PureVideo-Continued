@@ -286,24 +286,20 @@ class MovieDetailsModel {
           t == 'Brak opisu dla tego tytułu.';
     }
 
-    // Prefer non-custom full descriptions over truncated "custom" snippets.
+    String? bestNonCustom;
+    String? bestAny;
     for (final s in services) {
       final d = s.description.trim();
+      if (isMissing(d)) continue;
+      if (bestAny == null || d.length > bestAny.length) {
+        bestAny = d;
+      }
       if (s.service != SupportedService.custom &&
-          !isMissing(d) &&
-          !d.endsWith('...')) {
-        return d;
+          (bestNonCustom == null || d.length > bestNonCustom.length)) {
+        bestNonCustom = d;
       }
     }
-    for (final s in services) {
-      final d = s.description.trim();
-      if (!isMissing(d) && !d.endsWith('...')) return d;
-    }
-    for (final s in services) {
-      final d = s.description.trim();
-      if (!isMissing(d)) return d;
-    }
-    return services.first.description;
+    return bestNonCustom ?? bestAny ?? services.first.description;
   }
 
   String get imageUrl {

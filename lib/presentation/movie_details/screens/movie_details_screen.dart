@@ -146,7 +146,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
         title: 'Wystąpił błąd',
         message: errorMessage.toLowerCase().contains('zalogowany')
             ? 'Zaloguj się do przynajmniej jednego serwisu, aby obejrzeć ten tytuł.'
-            : 'Nie udało się wczytać tego tytułu.\nSprawdź połączenie lub spróbuj ponownie za chwilę.',
+            : 'Nie udało się wczytać tego tytułu.\nSprawdź połączenie i spróbuj ponownie.',
         onRetry: () {
           Navigator.of(context).pop();
         },
@@ -1785,17 +1785,24 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                         ),
                         const SizedBox(height: 14),
                         _buildPlayButton(context, state),
-                        if (!movie.isSeries &&
-                            state.isLoaded &&
-                            directSources.isNotEmpty) ...[
+                        if (!movie.isSeries) ...[
                           const SizedBox(height: 10),
                           OutlinedButton.icon(
-                            onPressed: () =>
-                                _showMovieLinksBottomSheet(context, state),
+                            onPressed: (state.isLoaded &&
+                                    directSources.isNotEmpty)
+                                ? () => _showMovieLinksBottomSheet(context, state)
+                                : null,
                             style: OutlinedButton.styleFrom(
                               backgroundColor: const Color(0xFF1E1E1E),
+                              disabledBackgroundColor: const Color(0xFF1E1E1E),
                               foregroundColor: Colors.white,
-                              side: const BorderSide(color: Colors.white24),
+                              disabledForegroundColor: Colors.white38,
+                              side: BorderSide(
+                                color: (state.isLoaded &&
+                                        directSources.isNotEmpty)
+                                    ? Colors.white24
+                                    : Colors.white12,
+                              ),
                               padding: const EdgeInsets.symmetric(
                                   vertical: 11, horizontal: 14),
                               minimumSize: const Size(double.infinity, 0),
@@ -1803,22 +1810,39 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                             ),
-                            icon: const Icon(Icons.dns_rounded,
-                                color: _kNetflixRed, size: 20),
+                            icon: Icon(
+                              Icons.dns_rounded,
+                              color: (state.isLoaded &&
+                                      directSources.isNotEmpty)
+                                  ? _kNetflixRed
+                                  : Colors.white24,
+                              size: 20,
+                            ),
                             label: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'Wybierz link / serwer (${directSources.length})',
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  (state.isLoaded && directSources.isNotEmpty)
+                                      ? 'Wybierz link / serwer (${directSources.length})'
+                                      : 'Wybierz link / serwer',
+                                  style: TextStyle(
+                                    color: (state.isLoaded &&
+                                            directSources.isNotEmpty)
+                                        ? Colors.white
+                                        : Colors.white38,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 14,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                const Icon(Icons.keyboard_arrow_down_rounded,
-                                    color: Colors.white70, size: 20),
+                                Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: (state.isLoaded &&
+                                          directSources.isNotEmpty)
+                                      ? Colors.white70
+                                      : Colors.white24,
+                                  size: 20,
+                                ),
                               ],
                             ),
                           ),
@@ -1843,7 +1867,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                       16,
                       movie.isSeries ? 0 : 12,
                       16,
-                      movie.isSeries ? 0 : MediaQuery.paddingOf(context).bottom + 16,
+                      0,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -1908,8 +1932,10 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-                        const Divider(color: Colors.white12, height: 1),
+                        if (movie.isSeries) ...[
+                          const SizedBox(height: 16),
+                          const Divider(color: Colors.white12, height: 1),
+                        ],
                       ],
                     ),
                   );
@@ -1925,7 +1951,8 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
                 ..._buildSeriesSlivers(context, state, isWide),
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: MediaQuery.paddingOf(context).bottom + 24,
+                  height: MediaQuery.paddingOf(context).bottom +
+                      (movie.isSeries ? 24 : 12),
                 ),
               ),
             ],

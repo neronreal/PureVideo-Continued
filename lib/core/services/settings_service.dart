@@ -393,32 +393,7 @@ class SettingsService {
     box.put('extraBuiltin_${service.name}', value.toString());
   }
 
-  DateTime? getServicePausedUntil(SupportedService service) {
-    final key = 'servicePausedUntil_${service.name}';
-    final raw = box.get(key);
-    if (raw is! int) return null;
-    final until = DateTime.fromMillisecondsSinceEpoch(raw);
-    if (!until.isAfter(DateTime.now())) {
-      box.delete(key);
-      return null;
-    }
-    return until;
-  }
-
-  bool isServicePaused(SupportedService service) =>
-      getServicePausedUntil(service) != null;
-
-  void pauseServiceFor(SupportedService service, Duration duration) {
-    final until = DateTime.now().add(duration);
-    box.put('servicePausedUntil_${service.name}', until.millisecondsSinceEpoch);
-  }
-
-  void resumeService(SupportedService service) {
-    box.delete('servicePausedUntil_${service.name}');
-  }
-
   bool isServiceEnabled(SupportedService service) {
-    if (isServicePaused(service)) return false;
     if (!service.isExtraSource) return true;
     if (!extraSourcesEnabled) return false;
     if (service == SupportedService.custom) return true;
