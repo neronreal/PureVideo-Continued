@@ -106,7 +106,6 @@ class MovieListItem extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFF1B1B1F),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white.withAlpha(20), width: 0.7),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(10),
@@ -946,16 +945,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                     : _HomeFilter.series;
                           }),
                         ),
-                        _buildCapsuleTab(
-                          label: 'Planowane',
-                          selected: _selectedFilter == _HomeFilter.myList,
-                          onTap: () => setState(() {
-                            _selectedFilter =
-                                _selectedFilter == _HomeFilter.myList
-                                    ? _HomeFilter.all
-                                    : _HomeFilter.myList;
-                          }),
-                        ),
                       ];
                       final categoryTab = _buildCapsuleTab(
                         label: _selectedCategory ?? 'Kategorie',
@@ -966,31 +955,20 @@ class _HomeScreenState extends State<HomeScreen> {
                       );
                       final isCompactPhone = constraints.maxWidth < 440;
 
-                      return SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (isCompactPhone)
-                              ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minWidth: constraints.maxWidth,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: primaryTabs,
-                                ),
-                              )
-                            else
-                              for (int i = 0; i < primaryTabs.length; i++) ...[
-                                primaryTabs[i],
-                                const SizedBox(width: 4),
-                              ],
-                            SizedBox(width: isCompactPhone ? 6 : 0),
-                            categoryTab,
+                      return Row(
+                        mainAxisSize: isCompactPhone
+                            ? MainAxisSize.max
+                            : MainAxisSize.min,
+                        mainAxisAlignment: isCompactPhone
+                            ? MainAxisAlignment.spaceBetween
+                            : MainAxisAlignment.start,
+                        children: [
+                          for (int i = 0; i < primaryTabs.length; i++) ...[
+                            primaryTabs[i],
+                            if (!isCompactPhone) const SizedBox(width: 4),
                           ],
-                        ),
+                          categoryTab,
+                        ],
                       );
                     },
                   ),

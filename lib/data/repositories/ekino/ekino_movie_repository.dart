@@ -589,7 +589,7 @@ class EkinoMovieRepository implements MovieRepository {
   Future<List<ServiceMovieModel>> _fetchSeriesPage() async {
     try {
       final resp =
-          await _dio!.get('/serie/').timeout(const Duration(seconds: 12));
+          await _dio!.get('/serie/').timeout(const Duration(seconds: 7));
       _saveSetCookiesFromResponse(resp);
       final doc = html.parse(resp.data);
       final list = <ServiceMovieModel>[];
@@ -681,7 +681,7 @@ class EkinoMovieRepository implements MovieRepository {
     try {
       final resp = await _dio!
           .get(_sanitizeUrl(path))
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 7));
       _saveSetCookiesFromResponse(resp);
       final doc = html.parse(resp.data);
       final list = <ServiceMovieModel>[];
@@ -721,7 +721,7 @@ class EkinoMovieRepository implements MovieRepository {
       () async {
         try {
           final response =
-              await _dio!.get('/').timeout(const Duration(seconds: 12));
+              await _dio!.get('/').timeout(const Duration(seconds: 7));
           _saveSetCookiesFromResponse(response);
           final document = html.parse(response.data);
           final movies = <ServiceMovieModel>[];

@@ -3318,7 +3318,8 @@ class ResolveUrlService {
     final unwrappedList = unwrappedResults.whereType<HostLink>().toList();
     if (unwrappedList.isEmpty) return [];
 
-    // Limit initial parallel Byse PoW to at most 1 link; keep per-link timeouts tight so fast hosts don't stall behind slow ones
+    // Limit initial parallel Byse PoW to at most 1 link per service/host (so Bajeczki24
+    // doesn't suppress Obejrzyj.to/Filemoon or Ekino Byse sources); keep per-link timeouts tight.
     final hasFastHosts = unwrappedList.any((u) {
       final lower = u.url.toLowerCase();
       return !lower.contains('mfw09.') && !lower.contains('byse');
@@ -3330,13 +3331,17 @@ class ResolveUrlService {
         ? const Duration(seconds: 7)
         : const Duration(seconds: 20);
 
-    int byseCount = 0;
+    final seenByseKeys = <String>{};
     HostLink? timedOutFirstByse;
     final deferredByse = <HostLink>[];
     final dartFutures = unwrappedList.map((u) {
       final lower = u.url.toLowerCase();
       final isByse = lower.contains('mfw09.') || lower.contains('byse');
-      final allowByse = !isByse || (++byseCount <= 1);
+      final byseKey = isByse
+          ? '${u.sourceName ?? ''}|${Uri.tryParse(u.url)?.host ?? lower}'
+          : '';
+      final allowByse =
+          !isByse || (seenByseKeys.length < 3 && seenByseKeys.add(byseKey));
       if (isByse && !allowByse) {
         deferredByse.add(u);
       }

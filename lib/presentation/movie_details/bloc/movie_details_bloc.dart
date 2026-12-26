@@ -18,6 +18,19 @@ import 'package:purevideo/di/injection_container.dart';
 import 'package:purevideo/presentation/movie_details/bloc/movie_details_event.dart';
 import 'package:purevideo/presentation/movie_details/bloc/movie_details_state.dart';
 
+class _EnrichMissingServices extends MovieDetailsEvent {
+  final String targetTitle;
+  final bool targetIsSeries;
+
+  const _EnrichMissingServices({
+    required this.targetTitle,
+    required this.targetIsSeries,
+  });
+
+  @override
+  List<Object?> get props => [targetTitle, targetIsSeries];
+}
+
 class MovieDetailsBloc extends Bloc<MovieDetailsEvent, MovieDetailsState> {
   final Map<SupportedService, MovieRepository> _movieRepositories = getIt();
   final Map<SupportedService, SearchRepository> _searchRepositories = getIt();
@@ -34,6 +47,7 @@ class MovieDetailsBloc extends Bloc<MovieDetailsEvent, MovieDetailsState> {
     on<SelectSeason>(_onSelectSeason);
     on<UpdateWatchedStatus>(_onUpdateWatchedStatus);
     on<AddCustomVideoLink>(_onAddCustomVideoLink);
+    on<_EnrichMissingServices>(_onEnrichMissingServices);
   }
 
   Future<void> _onLoadFilmwebMovieDetails(
@@ -210,98 +224,6 @@ class MovieDetailsBloc extends Bloc<MovieDetailsEvent, MovieDetailsState> {
             .whereType<ServiceMovieDetailsModel>());
       }
 
-      // Cross-service enrichment: home/profile/history entries may only carry the
-      // one service that returned the title in its limited catalog slice. Search
-      // missing enabled services by exact normalized title so every source is shown.
-      final refEntry =
-          effectiveServices.isNotEmpty ? effectiveServices.first : null;
-      final targetTitle = services.isNotEmpty
-          ? services.first.title.trim()
-          : (refEntry?.title.trim() ?? '');
-      final targetNorm = MergeService.normalizeTitle(targetTitle);
-      final targetIsSeries = services.isNotEmpty
-          ? services.any((s) => s.isSeries)
-          : (refEntry != null && _looksLikeSeries(refEntry));
-      if (targetNorm.isNotEmpty && targetTitle.isNotEmpty) {
-        final presentServices = {
-          ...services.map((s) => s.service),
-          ...ekinoMovieEntries.map((s) => s.service),
-        };
-        final missingEntries = _searchRepositories.entries.where((entry) {
-          final svc = entry.key;
-          if (svc.isRetired || svc.isExtraSource) return false;
-          if (presentServices.contains(svc)) return false;
-          if (!settingsService.isServiceEnabled(svc)) return false;
-          return _authRepositories[svc]?.getAccount() != null;
-        }).toList();
-
-        if (missingEntries.isNotEmpty) {
-          final matchFutures = missingEntries.map((entry) async {
-            final svc = entry.key;
-            try {
-              final results = await entry.value
-                  .searchMovies(targetTitle)
-                  .timeout(const Duration(seconds: 4), onTimeout: () => []);
-              final match = results.cast<ServiceMovieModel?>().firstWhere(
-                    (m) =>
-                        m != null &&
-                        !settingsService.isUrlLinkless(m.url) &&
-                        MergeService.normalizeTitle(m.title) == targetNorm &&
-                        _looksLikeSeries(m) == targetIsSeries,
-                    orElse: () => null,
-                  );
-              return match;
-            } catch (e) {
-              debugPrint('Cross-service search error ($svc): $e');
-              return null;
-            }
-          }).toList();
-
-          final matches = (await Future.wait(matchFutures))
-              .whereType<ServiceMovieModel>()
-              .toList();
-
-          final extraDetailsFutures = <Future<ServiceMovieDetailsModel?>>[];
-          final extraEkinoMovies = <ServiceMovieModel>[];
-          for (final match in matches) {
-            if (match.service == SupportedService.ekino &&
-                !match.url.toLowerCase().contains('/serie/')) {
-              extraEkinoMovies.add(match);
-              continue;
-            }
-            final repo = _movieRepositories[match.service];
-            if (repo == null) continue;
-            extraDetailsFutures.add(() async {
-              try {
-                final details = await repo
-                    .getMovieDetails(match.url)
-                    .timeout(const Duration(seconds: 6));
-                final fixedTitle = (details.title.trim().isEmpty ||
-                        details.title.trim() == 'Brak tytułu')
-                    ? match.title
-                    : details.title;
-                final fixedImg = details.imageUrl.trim().isEmpty
-                    ? match.imageUrl
-                    : details.imageUrl;
-                return details.copyWith(title: fixedTitle, imageUrl: fixedImg);
-              } catch (e) {
-                debugPrint(
-                    'Error loading cross-service details (${match.service}): $e');
-                return null;
-              }
-            }());
-          }
-          if (extraDetailsFutures.isNotEmpty) {
-            services.addAll((await Future.wait(extraDetailsFutures))
-                .whereType<ServiceMovieDetailsModel>());
-          }
-          if (extraEkinoMovies.isNotEmpty) {
-            ekinoMovieEntries.addAll(extraEkinoMovies);
-            _pendingEkinoEntries = ekinoMovieEntries;
-          }
-        }
-      }
-
       // Load Ekino if there were no other services or if primary services returned no videoUrls
       final hasAnyUrls = services.any(
           (s) => s.isSeries || (s.videoUrls != null && s.videoUrls!.isNotEmpty));
@@ -366,10 +288,132 @@ class MovieDetailsBloc extends Bloc<MovieDetailsEvent, MovieDetailsState> {
       if (!movie.isSeries) {
         add(ScrapeVideoUrls(movie: movie));
       }
+      if (movie.title.trim().isNotEmpty) {
+        add(_EnrichMissingServices(
+          targetTitle: movie.title.trim(),
+          targetIsSeries: movie.isSeries,
+        ));
+      }
     } catch (e) {
       emit(state.copyWith(
         errorMessage: 'Nie udało się załadować szczegółów filmu: $e',
       ));
+    }
+  }
+
+  Future<void> _onEnrichMissingServices(
+    _EnrichMissingServices event,
+    Emitter<MovieDetailsState> emit,
+  ) async {
+    final currentMovie = state.movie;
+    if (currentMovie == null) return;
+    final targetNorm = MergeService.normalizeTitle(event.targetTitle);
+    if (targetNorm.isEmpty) return;
+
+    final settingsService = getIt<SettingsService>();
+    final presentServices = {
+      ...currentMovie.services.map((s) => s.service),
+      ..._pendingEkinoEntries.map((s) => s.service),
+    };
+    final missingEntries = _searchRepositories.entries.where((entry) {
+      final svc = entry.key;
+      if (svc.isRetired || svc.isExtraSource) return false;
+      if (presentServices.contains(svc)) return false;
+      if (!settingsService.isServiceEnabled(svc)) return false;
+      return _authRepositories[svc]?.getAccount() != null;
+    }).toList();
+    if (missingEntries.isEmpty) return;
+
+    final matchFutures = missingEntries.map((entry) async {
+      final svc = entry.key;
+      try {
+        final results = await entry.value
+            .searchMovies(event.targetTitle)
+            .timeout(const Duration(seconds: 4), onTimeout: () => []);
+        return results.cast<ServiceMovieModel?>().firstWhere(
+              (m) =>
+                  m != null &&
+                  !settingsService.isUrlLinkless(m.url) &&
+                  MergeService.normalizeTitle(m.title) == targetNorm &&
+                  _looksLikeSeries(m) == event.targetIsSeries,
+              orElse: () => null,
+            );
+      } catch (e) {
+        debugPrint('Cross-service search error ($svc): $e');
+        return null;
+      }
+    }).toList();
+
+    final matches = (await Future.wait(matchFutures))
+        .whereType<ServiceMovieModel>()
+        .toList();
+    if (matches.isEmpty || isClosed) return;
+
+    final extraDetailsFutures = <Future<ServiceMovieDetailsModel?>>[];
+    final extraEkinoMovies = <ServiceMovieModel>[];
+    for (final match in matches) {
+      if (match.service == SupportedService.ekino &&
+          !match.url.toLowerCase().contains('/serie/')) {
+        extraEkinoMovies.add(match);
+        continue;
+      }
+      final repo = _movieRepositories[match.service];
+      if (repo == null) continue;
+      extraDetailsFutures.add(() async {
+        try {
+          final details = await repo
+              .getMovieDetails(match.url)
+              .timeout(const Duration(seconds: 6));
+          final fixedTitle = (details.title.trim().isEmpty ||
+                  details.title.trim() == 'Brak tytułu')
+              ? match.title
+              : details.title;
+          final fixedImg = details.imageUrl.trim().isEmpty
+              ? match.imageUrl
+              : details.imageUrl;
+          return details.copyWith(title: fixedTitle, imageUrl: fixedImg);
+        } catch (e) {
+          debugPrint(
+              'Error loading cross-service details (${match.service}): $e');
+          return null;
+        }
+      }());
+    }
+
+    final extraDetails = extraDetailsFutures.isNotEmpty
+        ? (await Future.wait(extraDetailsFutures))
+            .whereType<ServiceMovieDetailsModel>()
+            .toList()
+        : const <ServiceMovieDetailsModel>[];
+    if (isClosed) return;
+
+    if (extraEkinoMovies.isNotEmpty) {
+      _pendingEkinoEntries = [..._pendingEkinoEntries, ...extraEkinoMovies];
+    }
+
+    final latestMovie = state.movie;
+    if (latestMovie == null) return;
+
+    if (extraDetails.isNotEmpty) {
+      final existingSvcs = latestMovie.services.map((s) => s.service).toSet();
+      final newSvcs =
+          extraDetails.where((d) => !existingSvcs.contains(d.service)).toList();
+      if (newSvcs.isNotEmpty) {
+        final mergedMovie = MovieDetailsModel(
+          services: [...latestMovie.services, ...newSvcs],
+          directUrls: latestMovie.directUrls,
+          filmwebInfo: latestMovie.filmwebInfo,
+        );
+        emit(state.copyWith(movie: mergedMovie));
+        if (!mergedMovie.isSeries &&
+            newSvcs.any((s) => s.videoUrls != null && s.videoUrls!.isNotEmpty)) {
+          add(ScrapeVideoUrls(movie: mergedMovie));
+        }
+      }
+    } else if (extraEkinoMovies.isNotEmpty &&
+        !latestMovie.isSeries &&
+        (latestMovie.directUrls == null || latestMovie.directUrls!.isEmpty)) {
+      add(ScrapeVideoUrls(movie: latestMovie));
     }
   }
 

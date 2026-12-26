@@ -22,8 +22,8 @@ class EkinoDioFactory {
       BaseOptions(
         baseUrl: SupportedService.ekino.baseUrl,
         followRedirects: true,
-        connectTimeout: const Duration(seconds: 12),
-        receiveTimeout: const Duration(seconds: 15),
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 7),
         validateStatus: (_) => true,
         headers: {
           'User-Agent': WebViewService.cleanUserAgent,
