@@ -239,6 +239,10 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                   .where((e) => e.status == WatchStatus.onHold)
                   .length;
 
+              final screenW = MediaQuery.sizeOf(context).width;
+              final double? chipWidth =
+                  isWide ? null : (screenW - (hPad * 2) - 16) / 3;
+
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -248,6 +252,7 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                     child: Row(
                       children: [
                         _StatusChip(
+                          width: chipWidth,
                           label: 'Wszystkie ($allCombinedCount)',
                           selected: !_plannedSelected && _statusFilter == null,
                           onTap: () => setState(() {
@@ -255,8 +260,9 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                             _statusFilter = null;
                           }),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         _StatusChip(
+                          width: chipWidth,
                           label: 'Oglądane ($watchingCount)',
                           selected: !_plannedSelected &&
                               _statusFilter == WatchStatus.watching,
@@ -265,8 +271,9 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                             _statusFilter = WatchStatus.watching;
                           }),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         _StatusChip(
+                          width: chipWidth,
                           label: 'Ukończone ($completedCount)',
                           selected: !_plannedSelected &&
                               _statusFilter == WatchStatus.completed,
@@ -275,8 +282,9 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                             _statusFilter = WatchStatus.completed;
                           }),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         _StatusChip(
+                          width: chipWidth,
                           label: 'Wstrzymane ($onHoldCount)',
                           selected: !_plannedSelected &&
                               _statusFilter == WatchStatus.onHold,
@@ -285,8 +293,9 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
                             _statusFilter = WatchStatus.onHold;
                           }),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         _StatusChip(
+                          width: chipWidth,
                           label: 'Planowane (${plannedInCategory.length})',
                           selected: _plannedSelected,
                           onTap: () => setState(() {
@@ -384,11 +393,13 @@ class _ProfileCategoryScreenState extends State<ProfileCategoryScreen> {
 }
 
 class _StatusChip extends StatelessWidget {
+  final double? width;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   const _StatusChip({
+    this.width,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -400,7 +411,9 @@ class _StatusChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        width: width,
+        alignment: width != null ? Alignment.center : null,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
           color: selected ? kPureVideoRed : const Color(0xFF18181E),
           borderRadius: BorderRadius.circular(999),
@@ -408,12 +421,16 @@ class _StatusChip extends StatelessWidget {
             color: selected ? kPureVideoRed : Colors.white.withAlpha(24),
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? Colors.white : Colors.white70,
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              color: selected ? Colors.white : Colors.white70,
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
           ),
         ),
       ),

@@ -109,10 +109,15 @@ class AccountsScreen extends StatelessWidget {
       ),
       body: BlocBuilder<AccountsBloc, AccountsState>(
         builder: (context, state) {
-          final visibleAccounts = Map.fromEntries(
-            state.accounts.entries
-                .where((e) => !e.key.isExtraSource && !e.key.isRetired),
-          );
+          final sortedVisibleEntries = state.accounts.entries
+              .where((e) => !e.key.isExtraSource && !e.key.isRetired)
+              .toList()
+            ..sort((a, b) {
+              final ia = _activeServices.indexOf(a.key);
+              final ib = _activeServices.indexOf(b.key);
+              return (ia == -1 ? 999 : ia).compareTo(ib == -1 ? 999 : ib);
+            });
+          final visibleAccounts = Map.fromEntries(sortedVisibleEntries);
           final availableServices = _activeServices
               .where((s) => !visibleAccounts.containsKey(s))
               .toList();
