@@ -357,10 +357,11 @@ class _ServiceStatusSheetState extends State<_ServiceStatusSheet> {
           case SupportedService.ekino:
             resp = await dio.get('https://ekino.ws/');
           case SupportedService.docchi:
-            resp = await dio.head(
-              'https://api.docchi.pl/v1/episodes/latest',
+            resp = await dio.get(
+              'https://api.docchi.pl/v1/series/find/kusuriya-no-hitorigoto-3rd-season',
               options: Options(headers: {
                 'Referer': 'https://docchi.pl/',
+                'Accept': 'application/json',
               }),
             );
           case SupportedService.bajeczki:
@@ -386,9 +387,7 @@ class _ServiceStatusSheetState extends State<_ServiceStatusSheet> {
         final ms = sw.elapsedMilliseconds;
         final code = resp.statusCode ?? 0;
         final ok = code >= 200 && code < 400;
-        final slowThresholdMs =
-            service == SupportedService.docchi ? 7000 : 2400;
-        final slow = ok && ms >= slowThresholdMs;
+        final slow = ok && ms >= 2400;
         if (!mounted) return;
         setState(() {
           _results[service] = _ServiceCheckResult(
