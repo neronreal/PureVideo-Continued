@@ -337,6 +337,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 
       final matches = <MovieModel>[];
+      final filtered = <ServiceMovieModel>[];
       for (final batch in batches) {
         for (final item in batch) {
           final t = item.title.toLowerCase();
@@ -346,18 +347,11 @@ class _HomeScreenState extends State<HomeScreen> {
           if (item.category?.toLowerCase().contains('serial') == true) {
             continue;
           }
-          final movie = MovieModel(services: [item]);
-          bool merged = false;
-          for (int i = 0; i < matches.length; i++) {
-            final res = merge.mergeMovies(matches[i], movie);
-            if (res != null) {
-              matches[i] = res;
-              merged = true;
-              break;
-            }
-          }
-          if (!merged) matches.add(movie);
+          filtered.add(item);
         }
+      }
+      if (filtered.isNotEmpty) {
+        await merge.addFromServiceTemp(filtered, matches);
       }
 
       if (matches.isEmpty || !mounted) return;
