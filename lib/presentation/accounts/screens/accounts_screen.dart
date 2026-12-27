@@ -165,11 +165,7 @@ class AccountsScreen extends StatelessWidget {
                                         style: TextStyle(fontSize: 12),
                                       )
                                     : null,
-                                trailing: Icon(
-                                  isPasswordless
-                                      ? Icons.power_settings_new
-                                      : Icons.login,
-                                ),
+                                trailing: const Icon(Icons.login),
                               ),
                             ),
                           ),
@@ -254,11 +250,7 @@ class AccountsScreen extends StatelessWidget {
                                           ? '${service.displayName} • kliknij, aby wyłączyć'
                                           : '${service.displayName} • kliknij, aby wylogować',
                                     ),
-                                    trailing: Icon(
-                                      isPasswordless
-                                          ? Icons.visibility_off_outlined
-                                          : Icons.delete_outline,
-                                    ),
+                                    trailing: const Icon(Icons.delete_outline),
                                   ),
                                 ),
                               ),

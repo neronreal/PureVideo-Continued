@@ -144,7 +144,7 @@ class MoviesBloc extends Bloc<MoviesEvent, MoviesState> {
           try {
             final list = await entry.value
                 .getMovies()
-                .timeout(const Duration(seconds: 65));
+                .timeout(const Duration(seconds: 20));
             return MapEntry(entry.key, list);
           } catch (e) {
             debugPrint('Failed to load movies from ${entry.key}: $e');

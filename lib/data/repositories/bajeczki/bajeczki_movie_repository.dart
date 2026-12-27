@@ -18,8 +18,8 @@ class BajeczkiMovieRepository implements MovieRepository {
   static const int trailerCategoryId = 6143;
 
   static final Dio _apiDio = Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 12),
-    receiveTimeout: const Duration(seconds: 15),
+    connectTimeout: const Duration(seconds: 6),
+    receiveTimeout: const Duration(seconds: 8),
     headers: {
       'User-Agent': WebViewService.cleanUserAgent,
       'Content-Type': 'application/json',
@@ -32,8 +32,8 @@ class BajeczkiMovieRepository implements MovieRepository {
 
   static final Dio _webDio = Dio(BaseOptions(
     baseUrl: siteBaseUrl,
-    connectTimeout: const Duration(seconds: 12),
-    receiveTimeout: const Duration(seconds: 15),
+    connectTimeout: const Duration(seconds: 6),
+    receiveTimeout: const Duration(seconds: 8),
     headers: {
       'User-Agent': WebViewService.cleanUserAgent,
       'Referer': '$siteBaseUrl/',

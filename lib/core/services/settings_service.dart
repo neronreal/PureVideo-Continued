@@ -30,8 +30,6 @@ class WatchStatusEntry {
 }
 
 class SettingsService {
-  static const String _isDeveloperModeKey = 'isDeveloperMode';
-  static const String _isDebugVisibleKey = 'isDebugVisible';
   static const String _isDarkModeKey = 'isDarkMode';
   static const String _isSystemBrightnessKey = 'isSystemBrightness';
   static const String _myListKey = 'myListJson';
@@ -39,6 +37,7 @@ class SettingsService {
   static const String _watchStatusesKey = 'watchStatusesJson';
   static const String _clearedWatchStatusesKey = 'clearedWatchStatusesJson';
   static const String _cachedHomeMoviesKey = 'cachedHomeMoviesJson_v11';
+  static const String _cachedForcedHeroKey = 'cachedForcedHeroMovieJson_v1';
   static const String _extraSourcesEnabledKey = 'extraSourcesEnabled';
   static const String _remoteSourcesKey = 'remoteExtraSourcesJson';
   static const String _localSourcesKey = 'localExtraSourcesJson';
@@ -168,6 +167,36 @@ class SettingsService {
     } catch (e) {
       debugPrint('Failed to change launcher icon: $e');
     }
+  }
+
+  MovieModel? getCachedForcedHeroMovie(String query) {
+    try {
+      final raw = box.get(_cachedForcedHeroKey) as String?;
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+      if (decoded['query']?.toString().toLowerCase() !=
+          query.trim().toLowerCase()) {
+        return null;
+      }
+      final movieMap = decoded['movie'];
+      if (movieMap is! Map) return null;
+      return _decodeMovieMap(movieMap);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void setCachedForcedHeroMovie(String query, MovieModel movie) {
+    try {
+      box.put(
+        _cachedForcedHeroKey,
+        jsonEncode({
+          'query': query.trim().toLowerCase(),
+          'movie': _encodeMovieMap(movie),
+        }),
+      );
+    } catch (_) {}
   }
 
   MovieModel? _decodeMovieMap(Map<dynamic, dynamic> item) {
@@ -471,19 +500,6 @@ class SettingsService {
 
   void setLocalMediaMaps(List<Map<String, dynamic>> list) {
     box.put(_localMediaKey, jsonEncode(list));
-  }
-
-  bool get isDeveloperMode =>
-      bool.parse(box.get(_isDeveloperModeKey) ?? 'false');
-
-  void setDeveloperMode(bool value) {
-    box.put(_isDeveloperModeKey, value.toString());
-  }
-
-  bool get isDebugVisible => bool.parse(box.get(_isDebugVisibleKey) ?? 'false');
-
-  void setDebugVisible(bool value) {
-    box.put(_isDebugVisibleKey, value.toString());
   }
 
   bool get isDarkMode => bool.parse(box.get(_isDarkModeKey) ?? 'true');

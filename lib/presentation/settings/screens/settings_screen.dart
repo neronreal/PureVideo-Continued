@@ -151,58 +151,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
           ),
-          SettingsListenable(
-            builder: (context, value, child) {
-              if (_settingsService.isDeveloperMode == false) {
-                return const SizedBox.shrink();
-              }
-              return Column(
-                children: [
-                  const SizedBox(height: 24),
-                  SettingsSection(
-                    title: 'Opcje deweloperskie',
-                    items: [
-                      SettingsItem(
-                        icon: Icons.bug_report_outlined,
-                        title: 'Debugowanie',
-                        subtitle: 'Pokaż debugowanie filmów i seriali',
-                        onTap: () {
-                          setState(() {
-                            _settingsService.setDebugVisible(
-                                !_settingsService.isDebugVisible);
-                          });
-                        },
-                        trailing: ExcludeFocus(
-                          child: Switch(
-                            value: _settingsService.isDebugVisible,
-                            onChanged: (value) {
-                              setState(() {
-                                _settingsService.setDebugVisible(value);
-                              });
-                            },
-                          ),
-                        ),
-                      ),
-                      SettingsItem(
-                        icon: Icons.developer_mode,
-                        title: 'Tryb deweloperski',
-                        subtitle: 'Wyłącz tryb deweloperski',
-                        onTap: () {
-                          setState(() {
-                            _settingsService.setDeveloperMode(false);
-                          });
-                        },
-                        trailing: Icon(
-                          Icons.close,
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              );
-            },
-          )
         ],
       ),
     );

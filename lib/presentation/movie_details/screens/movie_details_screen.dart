@@ -45,13 +45,23 @@ class MovieDetailsScreen extends StatelessWidget {
               ? LoadMovieDetails(movie: movie!)
               : LoadFilmwebMovieDetails(movie: filmwebData!),
         ),
-      child: const MovieDetailsView(),
+      child: MovieDetailsView(
+        movie: movie,
+        filmwebData: filmwebData,
+      ),
     );
   }
 }
 
 class MovieDetailsView extends StatefulWidget {
-  const MovieDetailsView({super.key});
+  final MovieModel? movie;
+  final FilmwebPreviewModel? filmwebData;
+
+  const MovieDetailsView({
+    super.key,
+    this.movie,
+    this.filmwebData,
+  });
 
   @override
   State<MovieDetailsView> createState() => _MovieDetailsViewState();
@@ -148,7 +158,14 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
             ? 'Zaloguj się do przynajmniej jednego serwisu, aby obejrzeć ten tytuł.'
             : 'Nie udało się wczytać tego tytułu.\nSprawdź połączenie i spróbuj ponownie.',
         onRetry: () {
-          Navigator.of(context).pop();
+          final bloc = context.read<MovieDetailsBloc>();
+          if (widget.movie != null) {
+            bloc.add(LoadMovieDetails(movie: widget.movie!));
+          } else if (widget.filmwebData != null) {
+            bloc.add(LoadFilmwebMovieDetails(movie: widget.filmwebData!));
+          } else {
+            Navigator.of(context).pop();
+          }
         },
       ),
     );

@@ -28,8 +28,8 @@ class DocchiMovieRepository implements MovieRepository {
 
   final Dio _dio = Dio(BaseOptions(
     baseUrl: _apiBase,
-    connectTimeout: const Duration(seconds: 8),
-    receiveTimeout: const Duration(seconds: 8),
+    connectTimeout: const Duration(seconds: 10),
+    receiveTimeout: const Duration(seconds: 10),
     headers: _headers,
   ));
 

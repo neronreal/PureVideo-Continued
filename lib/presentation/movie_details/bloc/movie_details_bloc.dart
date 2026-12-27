@@ -52,6 +52,9 @@ class MovieDetailsBloc extends Bloc<MovieDetailsEvent, MovieDetailsState> {
 
   Future<void> _onLoadFilmwebMovieDetails(
       LoadFilmwebMovieDetails event, Emitter<MovieDetailsState> emit) async {
+    if (state.errorMessage != null) {
+      emit(const MovieDetailsState());
+    }
     try {
       bool hasLoggedInUser = false;
       for (final entry in _authRepositories.entries) {
@@ -165,6 +168,9 @@ class MovieDetailsBloc extends Bloc<MovieDetailsEvent, MovieDetailsState> {
 
   Future<void> _onLoadMovieDetails(
       LoadMovieDetails event, Emitter<MovieDetailsState> emit) async {
+    if (state.errorMessage != null) {
+      emit(const MovieDetailsState());
+    }
     try {
       final services = <ServiceMovieDetailsModel>[];
       final detailsFutures = <Future<ServiceMovieDetailsModel?>>[];

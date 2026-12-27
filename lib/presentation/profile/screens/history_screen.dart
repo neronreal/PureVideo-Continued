@@ -67,8 +67,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ),
         content: Text(
           entry.seasonEpisode != null
-              ? 'Usunąć odcinek S${entry.seasonEpisode!.season.number}:E${entry.seasonEpisode!.watchedEpisode.episode.number} tytułu „${entry.watchedMovie.movie.title}” z historii i statystyk?'
-              : 'Usunąć „${entry.watchedMovie.movie.title}” z historii i statystyk?',
+              ? 'Usunąć odcinek S${entry.seasonEpisode!.season.number}:E${entry.seasonEpisode!.watchedEpisode.episode.number} tytułu „${entry.watchedMovie.movie.title}” z historii? Statystyki i postęp zostaną zachowane.'
+              : 'Usunąć „${entry.watchedMovie.movie.title}” z historii? Statystyki i postęp zostaną zachowane.',
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
@@ -102,7 +102,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           style: TextStyle(color: Colors.white),
         ),
         content: const Text(
-          'Usunie to wszystkie zapisane postępy oglądania, historię odcinków oraz statystyki na profilu.',
+          'Usunie wszystkie wpisy z historii oglądania. Statystyki i postęp na profilu zostaną zachowane.',
           style: TextStyle(color: Colors.white70),
         ),
         actions: [

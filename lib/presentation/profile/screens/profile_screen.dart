@@ -144,7 +144,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF16161C),
+          backgroundColor: const Color(0xFF141414),
           title: const Text(
             'Przywrócić kopię zapasową?',
             style: TextStyle(color: Colors.white),
@@ -199,7 +199,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showBackupSheet() {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF16161C),
+      backgroundColor: const Color(0xFF141414),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),

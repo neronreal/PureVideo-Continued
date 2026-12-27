@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:purevideo/core/services/settings_service.dart';
-import 'package:purevideo/di/injection_container.dart';
 import 'package:purevideo/presentation/global/widgets/purevideo_logo.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -15,9 +12,6 @@ class AboutScreen extends StatefulWidget {
 
 class _AboutScreenState extends State<AboutScreen> {
   String _version = '';
-  int _versionClickCount = 0;
-  final int _requiredClicks = 7;
-  final SettingsService _settingsService = getIt();
 
   @override
   void initState() {
@@ -39,36 +33,6 @@ class _AboutScreenState extends State<AboutScreen> {
       return '1.0${parts[2]}';
     }
     return raw;
-  }
-
-  void _handleVersionTap() {
-    setState(() {
-      _versionClickCount++;
-      if (_versionClickCount >= _requiredClicks) {
-        _versionClickCount = 0;
-        _toggleDeveloperMode();
-      }
-    });
-  }
-
-  Future<void> _toggleDeveloperMode() async {
-    final currentValue = _settingsService.isDeveloperMode;
-    _settingsService.setDeveloperMode(!currentValue);
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-            'Tryb deweloperski ${!currentValue ? 'włączony' : 'wyłączony'}!'),
-        duration: const Duration(seconds: 1),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-
-    if (mounted) {
-      GoRouter.of(context).pop();
-    }
   }
 
   @override
@@ -100,25 +64,22 @@ class _AboutScreenState extends State<AboutScreen> {
                 const SizedBox(height: 20),
                 const PureVideoWordmark(height: 32),
                 const SizedBox(height: 8),
-                GestureDetector(
-                  onTap: _handleVersionTap,
-                  child: Column(
-                    children: [
-                      Text(
-                        'Fork by @neronreal',
-                        style: textTheme.bodyLarge?.copyWith(
-                          color: colorScheme.onSurface.withValues(alpha: 0.7),
-                        ),
+                Column(
+                  children: [
+                    Text(
+                      'Fork by @neronreal',
+                      style: textTheme.bodyLarge?.copyWith(
+                        color: colorScheme.onSurface.withValues(alpha: 0.7),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _version.isNotEmpty ? 'Wersja v$_version' : '',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurface.withValues(alpha: 0.5),
-                        ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _version.isNotEmpty ? 'Wersja v$_version' : '',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurface.withValues(alpha: 0.5),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 32),
                 _buildInfoSection(context),

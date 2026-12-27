@@ -10,6 +10,8 @@ import 'package:purevideo/core/utils/supported_enum.dart';
 import 'package:purevideo/core/utils/tv_nav_controller.dart';
 import 'package:purevideo/data/models/movie_model.dart';
 import 'package:purevideo/data/models/watched_model.dart';
+import 'package:purevideo/data/repositories/auth_repository.dart';
+import 'package:purevideo/data/repositories/search_repository.dart';
 import 'package:purevideo/di/injection_container.dart';
 import 'package:purevideo/presentation/global/widgets/error_view.dart';
 import 'package:purevideo/presentation/global/widgets/poster_image.dart';
@@ -253,9 +255,12 @@ class _HomeScreenState extends State<HomeScreen> {
   final TvNavController _tvNav = TvNavController.instance;
   final ScrollController _verticalScrollController = ScrollController();
 
+  static const String _forcedHeroQuery = 'Ekspres polarny';
   _HomeFilter _selectedFilter = _HomeFilter.all;
   String? _selectedCategory;
   int _heroSeed = 0;
+  MovieModel? _forcedHeroMovie;
+  bool _forcedHeroLookupStarted = false;
 
   List<MovieModel>? _memoSource;
   _HomeFilter? _memoFilter;
@@ -294,10 +299,80 @@ class _HomeScreenState extends State<HomeScreen> {
     'popularne',
   };
 
+  Future<void> _loadForcedHeroMovie() async {
+    if (_forcedHeroLookupStarted) return;
+    _forcedHeroLookupStarted = true;
+
+    final cached = _settingsService.getCachedForcedHeroMovie(_forcedHeroQuery);
+    if (cached != null) {
+      if (mounted) {
+        setState(() => _forcedHeroMovie = cached);
+      } else {
+        _forcedHeroMovie = cached;
+      }
+      return;
+    }
+
+    try {
+      final authRepos = getIt<Map<SupportedService, AuthRepository>>();
+      final searchRepos = getIt<Map<SupportedService, SearchRepository>>();
+      final merge = getIt<MergeService>();
+      final activeEntries = searchRepos.entries
+          .where((e) =>
+              authRepos[e.key]?.getAccount() != null &&
+              _settingsService.isServiceEnabled(e.key))
+          .toList();
+      if (activeEntries.isEmpty) return;
+
+      final batches = await Future.wait(
+        activeEntries.map((entry) async {
+          try {
+            return await entry.value
+                .searchMovies(_forcedHeroQuery)
+                .timeout(const Duration(seconds: 12));
+          } catch (_) {
+            return <ServiceMovieModel>[];
+          }
+        }),
+      );
+
+      final matches = <MovieModel>[];
+      for (final batch in batches) {
+        for (final item in batch) {
+          final t = item.title.toLowerCase();
+          if (!t.contains('ekspres polarny') && !t.contains('polar express')) {
+            continue;
+          }
+          if (item.category?.toLowerCase().contains('serial') == true) {
+            continue;
+          }
+          final movie = MovieModel(services: [item]);
+          bool merged = false;
+          for (int i = 0; i < matches.length; i++) {
+            final res = merge.mergeMovies(matches[i], movie);
+            if (res != null) {
+              matches[i] = res;
+              merged = true;
+              break;
+            }
+          }
+          if (!merged) matches.add(movie);
+        }
+      }
+
+      if (matches.isEmpty || !mounted) return;
+      matches.sort((a, b) => b.services.length.compareTo(a.services.length));
+      final picked = matches.first;
+      _settingsService.setCachedForcedHeroMovie(_forcedHeroQuery, picked);
+      setState(() => _forcedHeroMovie = picked);
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
     _moviesBloc = MoviesBloc();
+    _loadForcedHeroMovie();
     _tvNav.homeFilter.addListener(_onTvNavFilterChanged);
     _tvNav.scrollHomeToTop = () {
       if (_verticalScrollController.hasClients) {
@@ -678,7 +753,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
               final allCategories = _memoAllCategories;
               final pool = _memoPool;
-              final heroMovie = pool[_heroSeed % pool.length];
+              final isAllTab = _selectedFilter == _HomeFilter.all &&
+                  _selectedCategory == null;
+              final heroMovie =
+                  (isAllTab && _heroSeed == 0 && _forcedHeroMovie != null)
+                      ? _forcedHeroMovie!
+                      : pool[_heroSeed % pool.length];
 
               _previewService.requestPreview(heroMovie);
 

@@ -52,6 +52,7 @@ class WatchedService {
   late final Box<WatchedMovieModel> box;
   Box<int>? _durationBox;
   Box<bool>? _hiddenContinueBox;
+  Box<bool>? _hiddenHistoryBox;
   final StreamController<List<WatchedMovieModel>> _watchedController =
       StreamController<List<WatchedMovieModel>>.broadcast();
 
@@ -100,6 +101,14 @@ class WatchedService {
       try {
         await Hive.deleteBoxFromDisk('continue_hidden');
         _hiddenContinueBox = await Hive.openBox<bool>('continue_hidden');
+      } catch (_) {}
+    }
+    try {
+      _hiddenHistoryBox = await Hive.openBox<bool>('history_hidden');
+    } catch (e) {
+      try {
+        await Hive.deleteBoxFromDisk('history_hidden');
+        _hiddenHistoryBox = await Hive.openBox<bool>('history_hidden');
       } catch (_) {}
     }
     await _cleanupInvalidEntries();
@@ -351,6 +360,49 @@ class WatchedService {
     }
   }
 
+  String _historyEpisodeKey(String episodeUrl) => 'e:$episodeUrl';
+
+  bool _isEpisodeHiddenFromHistory(String episodeUrl) {
+    return _hiddenHistoryBox?.get(_historyEpisodeKey(episodeUrl)) == true;
+  }
+
+  bool _isMovieHiddenFromHistory(MovieDetailsModel movie) {
+    final hiddenBox = _hiddenHistoryBox;
+    if (hiddenBox == null || hiddenBox.isEmpty) return false;
+    for (final key in _continueKeysForMovie(movie)) {
+      if (hiddenBox.get('m:$key') == true) return true;
+    }
+    return false;
+  }
+
+  void _hideMovieFromHistory(MovieDetailsModel movie) {
+    final hiddenBox = _hiddenHistoryBox;
+    if (hiddenBox == null) return;
+    for (final key in _continueKeysForMovie(movie)) {
+      hiddenBox.put('m:$key', true);
+    }
+  }
+
+  void _unhideHistoryForMovie(MovieDetailsModel movie) {
+    final hiddenBox = _hiddenHistoryBox;
+    if (hiddenBox == null || hiddenBox.isEmpty) return;
+    for (final key in _continueKeysForMovie(movie)) {
+      final hKey = 'm:$key';
+      if (hiddenBox.containsKey(hKey)) {
+        hiddenBox.delete(hKey);
+      }
+    }
+  }
+
+  void _unhideHistoryForEpisode(String episodeUrl) {
+    final hiddenBox = _hiddenHistoryBox;
+    if (hiddenBox == null || hiddenBox.isEmpty) return;
+    final key = _historyEpisodeKey(episodeUrl);
+    if (hiddenBox.containsKey(key)) {
+      hiddenBox.delete(key);
+    }
+  }
+
   static WatchedMediaType classifyMediaType(MovieDetailsModel movie) {
     final isAnime = movie.services.any(
       (s) =>
@@ -506,6 +558,9 @@ class WatchedService {
       if (eps != null && eps.isNotEmpty) {
         for (final se in eps) {
           if (!isEpisodeCompleted(item.movie, se)) continue;
+          if (_isEpisodeHiddenFromHistory(se.watchedEpisode.episode.url)) {
+            continue;
+          }
           final watchedSec = se.watchedEpisode.watchedTime;
           final denom =
               _getEpisodeDenom(item.movie, se.watchedEpisode.episode.url);
@@ -522,7 +577,8 @@ class WatchedService {
             ),
           );
         }
-      } else if (isMovieCompleted(item)) {
+      } else if (isMovieCompleted(item) &&
+          !_isMovieHiddenFromHistory(item.movie)) {
         entries.add(
           WatchHistoryEntry(
             watchedMovie: item,
@@ -554,42 +610,14 @@ class WatchedService {
 
   void removeHistoryEntry(WatchHistoryEntry entry) {
     try {
+      final hiddenBox = _hiddenHistoryBox;
+      if (hiddenBox == null) return;
       final se = entry.seasonEpisode;
       if (se == null) {
-        removeMovie(entry.watchedMovie.movie);
-        return;
+        _hideMovieFromHistory(entry.watchedMovie.movie);
+      } else {
+        hiddenBox.put(_historyEpisodeKey(se.watchedEpisode.episode.url), true);
       }
-
-      final existingKey = getKeyByMovie(entry.watchedMovie.movie);
-      if (existingKey == null) return;
-      final existing = box.get(existingKey);
-      if (existing == null) return;
-
-      final remainingEpisodes = (existing.episodes ?? const <WatchedSeasonEpisode>[])
-          .where((e) =>
-              e.watchedEpisode.episode.url != se.watchedEpisode.episode.url)
-          .toList();
-
-      if (remainingEpisodes.isEmpty) {
-        removeMovie(existing.movie);
-        return;
-      }
-
-      remainingEpisodes.sort((a, b) {
-        final aDate = a.watchedEpisode.watchedAt ?? existing.watchedAt;
-        final bDate = b.watchedEpisode.watchedAt ?? existing.watchedAt;
-        return bDate.compareTo(aDate);
-      });
-
-      final latest = remainingEpisodes.first;
-      final updated = WatchedMovieModel(
-        movie: existing.movie,
-        watchedTime: latest.watchedEpisode.watchedTime,
-        watchedAt: latest.watchedEpisode.watchedAt ?? existing.watchedAt,
-        episodes: remainingEpisodes,
-      );
-      box.put(existingKey, updated);
-      _addToCache(updated);
       _notifyListeners();
     } catch (e) {
       debugPrint('Error removing history entry: $e');
@@ -711,6 +739,10 @@ class WatchedService {
           box.add(watchedMovie);
         }
         _unhideFromContinueWatching(cleanMovie);
+        _unhideHistoryForMovie(cleanMovie);
+        for (final se in allEpisodes) {
+          _unhideHistoryForEpisode(se.watchedEpisode.episode.url);
+        }
         _addToCache(watchedMovie);
       } else {
         final dur = _durationBox?.get('m:${cleanMovie.services.first.url}') ??
@@ -903,9 +935,17 @@ class WatchedService {
 
   void clearAllHistory() {
     try {
-      box.clear();
-      _urlCache.clear();
-      _hiddenContinueBox?.clear();
+      final hiddenBox = _hiddenHistoryBox;
+      if (hiddenBox == null) return;
+      for (final entry in getWatchHistoryEntries()) {
+        final se = entry.seasonEpisode;
+        if (se == null) {
+          _hideMovieFromHistory(entry.watchedMovie.movie);
+        } else {
+          hiddenBox.put(
+              _historyEpisodeKey(se.watchedEpisode.episode.url), true);
+        }
+      }
       _notifyListeners();
     } catch (e) {
       debugPrint('Error clearing watched history: $e');
@@ -919,9 +959,14 @@ class WatchedService {
         final oldMovie = box.get(existingKey);
         if (oldMovie != null) {
           _removeFromCache(oldMovie.movie);
+          _unhideHistoryForMovie(oldMovie.movie);
+          for (final se in oldMovie.episodes ?? const <WatchedSeasonEpisode>[]) {
+            _unhideHistoryForEpisode(se.watchedEpisode.episode.url);
+          }
         }
         box.delete(existingKey);
         _unhideFromContinueWatching(movie);
+        _unhideHistoryForMovie(movie);
         _notifyListeners();
       }
     } catch (e) {
@@ -1128,6 +1173,7 @@ class WatchedService {
         box.add(watchedMovie);
       }
       _unhideFromContinueWatching(cleanMovie);
+      _unhideHistoryForMovie(cleanMovie);
       _resumeStatusIfOnHold(watchedMovie);
       _addToCache(watchedMovie);
       _enforceHistoryLimit();
@@ -1214,6 +1260,7 @@ class WatchedService {
         box.add(watchedMovie);
       }
       _unhideFromContinueWatching(cleanMovie);
+      _unhideHistoryForEpisode(cleanEpisode.url);
       _resumeStatusIfOnHold(watchedMovie);
       _addToCache(watchedMovie);
       _enforceHistoryLimit();

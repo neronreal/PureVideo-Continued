@@ -81,7 +81,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         try {
           return await entry.value
               .searchMovies(q)
-              .timeout(const Duration(seconds: 18));
+              .timeout(const Duration(seconds: 12));
         } catch (e) {
           debugPrint('Search error on ${entry.key}: $e');
           return <ServiceMovieModel>[];

@@ -2587,14 +2587,44 @@ class ResolveUrlService {
             ...hdrs,
             'Referer': currentUrl,
           };
+          var signedFullUrl = fullUrl;
+          try {
+            final ticketResp = await _extDio.get<String>(
+              '$origin/playback-ticket',
+              queryParameters: {'src': fullUrl},
+              options: Options(
+                headers: {
+                  ...vnHeaders,
+                  'Accept': 'application/json',
+                },
+                receiveTimeout: const Duration(seconds: 4),
+              ),
+            );
+            if (ticketResp.statusCode == 200 &&
+                ticketResp.data != null &&
+                ticketResp.data!.isNotEmpty) {
+              final ticketJson = jsonDecode(ticketResp.data!);
+              final ticket = (ticketJson is Map ? ticketJson['ticket'] : null)
+                  ?.toString()
+                  .trim();
+              if (ticket != null && ticket.isNotEmpty) {
+                final u = Uri.tryParse(fullUrl);
+                if (u != null && !u.queryParameters.containsKey('pt')) {
+                  signedFullUrl = u.replace(
+                    queryParameters: {...u.queryParameters, 'pt': ticket},
+                  ).toString();
+                }
+              }
+            }
+          } catch (_) {}
           try {
             final masterResp = await _extDio.get<String>(
-              fullUrl,
+              signedFullUrl,
               options: Options(headers: vnHeaders),
             );
             final masterBody = masterResp.data ?? '';
             if (masterBody.contains('#EXT-X-STREAM-INF')) {
-              final masterUri = Uri.tryParse(fullUrl);
+              final masterUri = Uri.tryParse(signedFullUrl);
               var plAudio = 'a1';
               String? separateAudioUrl;
               String? fallbackAudioUrl;
@@ -2688,7 +2718,7 @@ class ResolveUrlService {
           } catch (_) {}
           return [
             VideoSource(
-              url: fullUrl,
+              url: signedFullUrl,
               lang: link.lang,
               quality: link.quality,
               host: 'Vidneo',
