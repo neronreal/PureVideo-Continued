@@ -557,6 +557,20 @@ class _HomeScreenState extends State<HomeScreen> {
     return list;
   }
 
+  static const List<String> _allowedCategories = [
+    'Bajki dla dzieci',
+    'Anime',
+    'Familijne',
+    'Popularne seriale',
+    'Akcja',
+    'Komedia',
+    'Horror',
+    'Thriller',
+    'Sci-Fi',
+    'Dramat',
+    'Popularne filmy',
+  ];
+
   List<String> _collectAllCategories(List<MovieModel> movies) {
     final set = <String>{};
     for (final m in movies) {
@@ -567,8 +581,8 @@ class _HomeScreenState extends State<HomeScreen> {
       'Bajki dla dzieci',
       'Anime',
       'Familijne',
-      'Popularne seriale',
       'Popularne filmy',
+      'Popularne seriale',
       'Akcja',
       'Komedia',
       'Horror',
@@ -580,7 +594,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ordered.add(priority);
       }
     }
-    ordered.addAll(set);
     return ordered;
   }
 
@@ -609,24 +622,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final ordered = <String, List<MovieModel>>{};
-    for (final priority in const [
-      'Bajki dla dzieci',
-      'Anime',
-      'Familijne',
-      'Popularne seriale',
-      'Akcja',
-      'Komedia',
-      'Horror',
-      'Thriller',
-      'Sci-Fi',
-      'Dramat',
-      'Popularne filmy',
-    ]) {
+    for (final priority in _allowedCategories) {
       if (rawMap.containsKey(priority)) {
         ordered[priority] = rawMap.remove(priority)!;
       }
     }
-    ordered.addAll(rawMap);
     return ordered;
   }
 

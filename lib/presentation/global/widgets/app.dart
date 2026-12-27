@@ -53,13 +53,6 @@ class PureVideoApp extends StatelessWidget {
                   elevation: 0,
                 )
               : null,
-          snackBarTheme: isNetflix
-              ? const SnackBarThemeData(
-                  backgroundColor: Colors.white,
-                  contentTextStyle: TextStyle(color: Colors.black),
-                  actionTextColor: netflixRed,
-                )
-              : null,
           brightness: Brightness.dark,
           useMaterial3: true,
         ),
